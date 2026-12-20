@@ -1,3 +1,4 @@
+# Triangle-level dominant-axis UV projection; split per-corner UVs avoid polygon triangulation seams.
 # UV mapping: face-aware box projection; cylindrical azimuth mapping for radial assets.
 # Yemeni ceremonial knife - detailed game mesh
 mtllib yemeni_knife.mtl
