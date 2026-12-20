@@ -39,9 +39,12 @@ var shake_time := 0.0
 var elapsed := 0.0
 var skin_index := 0
 var last_hit_success := false
+var impact_particles: Array[Dictionary] = []
+var ambience_player: AudioStreamPlayer
 
 func _ready() -> void:
 	_load_progress()
+	_setup_orchestral_ambience()
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -50,6 +53,7 @@ func _process(delta: float) -> void:
 		impact_flash = maxf(0.0, impact_flash - delta * 2.8)
 	if shake_time > 0.0:
 		shake_time = maxf(0.0, shake_time - delta)
+	_update_impact_particles(delta)
 	if state == GameState.PLAYING:
 		target_angle = fposmod(target_angle + target_speed * spin_direction * delta, TAU)
 		if knife_flying:
@@ -93,8 +97,9 @@ func _resolve_impact() -> void:
 		if _angle_distance(existing_angle, hit_angle) < 0.235:
 			last_hit_success = false
 			state = GameState.GAME_OVER
-			shake_time = 0.22
+			shake_time = 0.28
 			impact_flash = 1.0
+			_spawn_impact_particles(CENTER, 30, Color("#ef8a5b"))
 			return
 	planted_angles.append(hit_angle)
 	knives_left -= 1
@@ -102,6 +107,8 @@ func _resolve_impact() -> void:
 	best_score = maxi(best_score, score)
 	impact_flash = 0.75
 	last_hit_success = true
+	var impact_position := CENTER + Vector2.from_angle(hit_angle + target_angle) * target_radius
+	_spawn_impact_particles(impact_position, 18, Color("#f3cf8a"))
 	if knives_left <= 0:
 		state = GameState.LEVEL_CLEAR
 		_save_progress()
@@ -146,9 +153,14 @@ func _save_progress() -> void:
 	config.save(SAVE_PATH)
 
 func _draw() -> void:
+	var shake_offset := Vector2.ZERO
+	if shake_time > 0.0:
+		shake_offset = Vector2(sin(elapsed * 91.0), cos(elapsed * 77.0)) * shake_time * 15.0
+	draw_set_transform(shake_offset, 0.0, Vector2.ONE)
 	_draw_backdrop()
 	_draw_header()
 	_draw_target()
+	_draw_impact_particles()
 	_draw_knife_row()
 	_draw_bottom_hint()
 	if state == GameState.READY:
@@ -157,12 +169,111 @@ func _draw() -> void:
 		_draw_overlay("أحسنت!", "اجتزت المرحلة  •  %d نقطة" % score, "المرحلة التالية")
 	elif state == GameState.GAME_OVER:
 		_draw_overlay("انتهت الجولة", "نتيجتك %d   •   أفضل نتيجة %d" % [score, best_score], "حاول مجدداً")
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_atmospheric_lighting() -> void:
+	# Layered warm/cool light pools create a stylized, cinematic Yemeni dusk.
+	for layer in range(7):
+		var radius := 105.0 + float(layer) * 34.0
+		var alpha := 0.035 - float(layer) * 0.004
+		draw_circle(Vector2(570, 300), radius, Color(1.0, 0.66, 0.34, alpha))
+	for layer in range(5):
+		var radius := 90.0 + float(layer) * 42.0
+		draw_circle(Vector2(110, 870), radius, Color(0.22, 0.48, 0.53, 0.018))
+
+func _spawn_impact_particles(origin: Vector2, amount: int, tint: Color) -> void:
+	for index in range(amount):
+		var angle := randf_range(0.0, TAU)
+		var speed := randf_range(95.0, 510.0)
+		var particle := {
+			"position": origin,
+			"velocity": Vector2.from_angle(angle) * speed,
+			"life": randf_range(0.24, 0.62),
+			"max_life": 0.62,
+			"color": tint.lerp(GOLD, randf() * 0.65),
+			"size": randf_range(2.0, 5.5)
+		}
+		impact_particles.append(particle)
+	while impact_particles.size() > 100:
+		impact_particles.pop_front()
+
+func _update_impact_particles(delta: float) -> void:
+	for index in range(impact_particles.size() - 1, -1, -1):
+		var particle: Dictionary = impact_particles[index]
+		var life := float(particle["life"]) - delta
+		if life <= 0.0:
+			impact_particles.remove_at(index)
+			continue
+		var velocity: Vector2 = particle["velocity"]
+		velocity.y += 420.0 * delta
+		particle["velocity"] = velocity
+		particle["position"] = (particle["position"] as Vector2) + velocity * delta
+		particle["life"] = life
+		impact_particles[index] = particle
+
+func _draw_impact_particles() -> void:
+	for particle in impact_particles:
+		var life_ratio := clampf(float(particle["life"]) / float(particle["max_life"]), 0.0, 1.0)
+		var color: Color = particle["color"]
+		color.a *= life_ratio
+		var position: Vector2 = particle["position"]
+		var size := float(particle["size"]) * (0.55 + life_ratio * 0.65)
+		draw_circle(position, size, color)
+		draw_line(position, position - (particle["velocity"] as Vector2).normalized() * size * 3.2, Color(color, color.a * 0.55), maxf(1.0, size * 0.55))
+
+func _setup_orchestral_ambience() -> void:
+	# Procedural orchestral-inspired ambient bed; no external copyrighted recording.
+	ambience_player = AudioStreamPlayer.new()
+	ambience_player.name = "OrchestralAmbience"
+	ambience_player.volume_db = -19.0
+	add_child(ambience_player)
+	ambience_player.stream = _build_ambient_score()
+	ambience_player.play()
+
+func _build_ambient_score() -> AudioStreamWAV:
+	const SAMPLE_RATE := 22050
+	const CHORD_SECONDS := 1.5
+	var chord_notes := [
+		[110.0, 164.81, 220.0, 329.63],
+		[87.31, 130.81, 174.61, 261.63],
+		[98.0, 146.83, 196.0, 293.66],
+		[73.42, 110.0, 146.83, 220.0]
+	]
+	var samples_per_chord := int(SAMPLE_RATE * CHORD_SECONDS)
+	var sample_count := samples_per_chord * chord_notes.size()
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for sample_index in range(sample_count):
+		var chord_index := mini(int(sample_index / samples_per_chord), chord_notes.size() - 1)
+		var local_time := float(sample_index % samples_per_chord) / SAMPLE_RATE
+		var time_seconds := float(sample_index) / SAMPLE_RATE
+		var envelope := minf(1.0, local_time / 0.32) * minf(1.0, (CHORD_SECONDS - local_time) / 0.28)
+		var mix := 0.0
+		for voice_index in range(4):
+			var frequency: float = chord_notes[chord_index][voice_index]
+			var phase := TAU * frequency * time_seconds
+			mix += sin(phase) * 0.115
+			mix += sin(phase * 2.0 + 0.3) * 0.025
+		mix *= envelope * (0.82 + 0.18 * sin(TAU * 0.22 * time_seconds))
+		var value := int(clampf(mix, -0.95, 0.95) * 32767.0)
+		pcm.encode_s16(sample_index * 2, value)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.data = pcm
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = sample_count
+	return stream
 
 func _draw_backdrop() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), INK)
 	# Warm dusk glow and distant Yemeni mountain silhouettes.
 	draw_circle(Vector2(570, 300), 210, Color("#25333a"))
 	draw_circle(Vector2(570, 300), 150, Color("#2d3b3e"))
+	_draw_atmospheric_lighting()
 	var far_mountains := PackedVector2Array([
 		Vector2(0, 610), Vector2(115, 470), Vector2(220, 585), Vector2(350, 440),
 		Vector2(490, 590), Vector2(610, 455), Vector2(720, 560), Vector2(720, 1280), Vector2(0, 1280)
@@ -216,6 +327,8 @@ func _draw_target() -> void:
 	draw_circle(CENTER, 28, Color("#e8bd72"))
 	draw_circle(CENTER, 17, Color("#71412f"))
 	draw_circle(CENTER, 7, Color("#f6d89c"))
+	if impact_flash > 0.0:
+		draw_circle(CENTER, target_radius + 35.0 + (1.0 - impact_flash) * 34.0, Color(1.0, 0.78, 0.43, impact_flash * 0.22), false, 5.0)
 	if stage % 5 == 0:
 		draw_arc(CENTER, target_radius + 29, 0.0, TAU, 72, Color("#e9a65f", 0.8), 4.0, true)
 		_draw_boss_crown()
