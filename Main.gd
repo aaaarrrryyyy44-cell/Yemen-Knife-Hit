@@ -42,7 +42,6 @@ var last_hit_success := false
 
 func _ready() -> void:
 	_load_progress()
-	get_viewport().content_scale_size = Vector2i(720, 1280)
 	queue_redraw()
 
 func _process(delta: float) -> void:
