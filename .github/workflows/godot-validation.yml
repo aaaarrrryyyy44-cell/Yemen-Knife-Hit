@@ -30,3 +30,6 @@ jobs:
 
       - name: Run main scene headlessly
         run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 3
+
+      - name: Run 3D gameplay smoke test
+        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gameplay_smoke.gd
