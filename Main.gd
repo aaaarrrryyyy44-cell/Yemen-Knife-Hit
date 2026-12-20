@@ -1,101 +1,288 @@
 extends Node2D
+## Yemen Knife Hit — portrait arcade prototype for Godot 4.
+## All gameplay state is kept here so the first playable build has no external dependencies.
 
+const VIEW_SIZE := Vector2(720.0, 1280.0)
 const CENTER := Vector2(360.0, 470.0)
-const TARGET_RADIUS := 112.0
-const KNIFE_SPEED := 1250.0
+const BASE_RADIUS := 108.0
+const KNIFE_START_Y := 1050.0
+const KNIFE_SPEED := 1500.0
+const KNIVES_PER_STAGE := 8
+const SAVE_PATH := "user://yemen_knife_progress.cfg"
+const GOLD := Color("#e8bd72")
+const CREAM := Color("#fff0cf")
+const INK := Color("#101923")
+const RED := Color("#8f4334")
+const PALETTE := [
+	{"blade": Color("#e4edf0"), "handle": Color("#7b392a")},
+	{"blade": Color("#f3d27e"), "handle": Color("#284d45")},
+	{"blade": Color("#c7d8ed"), "handle": Color("#573f70")},
+	{"blade": Color("#f0a66d"), "handle": Color("#343b54")}
+]
 
+enum GameState { READY, PLAYING, LEVEL_CLEAR, GAME_OVER }
+
+var state: GameState = GameState.READY
 var target_angle := 0.0
-var target_speed := 0.75
-var knives_left := 8
-var stuck_angles: Array[float] = []
-var flying := false
-var flying_y := 0.0
-var game_over := false
+var target_speed := 0.72
+var spin_direction := 1.0
+var target_radius := BASE_RADIUS
+var knives_left := KNIVES_PER_STAGE
+var stage := 1
+var score := 0
+var best_score := 0
+var planted_angles: Array[float] = []
+var knife_flying := false
+var knife_y := KNIFE_START_Y
+var impact_flash := 0.0
+var shake_time := 0.0
+var elapsed := 0.0
+var skin_index := 0
+var last_hit_success := false
 
 func _ready() -> void:
+	_load_progress()
+	get_viewport().content_scale_size = Vector2i(720, 1280)
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if game_over:
-		return
-	target_angle += target_speed * delta
-	if flying:
-		flying_y -= KNIFE_SPEED * delta
-		if flying_y <= CENTER.y + TARGET_RADIUS + 28.0:
-			var impact_angle := PI / 2.0 - target_angle
-			for angle in stuck_angles:
-				if absf(wrapf(angle - impact_angle, -PI, PI)) < 0.24:
-					game_over = true
-					flying = false
-					queue_redraw()
-					return
-			stuck_angles.append(impact_angle)
-			knives_left -= 1
-			flying = false
-			if knives_left <= 0:
-				knives_left = 8
-				stuck_angles.clear()
+	elapsed += delta
+	if impact_flash > 0.0:
+		impact_flash = maxf(0.0, impact_flash - delta * 2.8)
+	if shake_time > 0.0:
+		shake_time = maxf(0.0, shake_time - delta)
+	if state == GameState.PLAYING:
+		target_angle = fposmod(target_angle + target_speed * spin_direction * delta, TAU)
+		if knife_flying:
+			knife_y -= KNIFE_SPEED * delta
+			if knife_y <= CENTER.y + target_radius + 22.0:
+				_resolve_impact()
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
-		_throw_knife()
+		_handle_primary_action()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_throw_knife()
-	elif game_over and event.is_action_pressed("ui_accept"):
-		game_over = false
-		knives_left = 8
-		stuck_angles.clear()
-	queue_redraw()
+		_handle_primary_action()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
+			_handle_primary_action()
+
+func _handle_primary_action() -> void:
+	match state:
+		GameState.READY:
+			state = GameState.PLAYING
+			_throw_knife()
+		GameState.PLAYING:
+			if not knife_flying:
+				_throw_knife()
+		GameState.LEVEL_CLEAR:
+			_start_next_stage()
+		GameState.GAME_OVER:
+			_restart_run()
 
 func _throw_knife() -> void:
-	if game_over:
-		game_over = false
-		knives_left = 8
-		stuck_angles.clear()
-	elif not flying:
-		flying = true
-		flying_y = 1040.0
+	if knife_flying or state != GameState.PLAYING:
+		return
+	knife_flying = true
+	knife_y = KNIFE_START_Y
+
+func _resolve_impact() -> void:
+	knife_flying = false
+	var hit_angle := fposmod(PI * 0.5 - target_angle, TAU)
+	for existing_angle in planted_angles:
+		if _angle_distance(existing_angle, hit_angle) < 0.235:
+			last_hit_success = false
+			state = GameState.GAME_OVER
+			shake_time = 0.22
+			impact_flash = 1.0
+			return
+	planted_angles.append(hit_angle)
+	knives_left -= 1
+	score += 10 * stage
+	best_score = maxi(best_score, score)
+	impact_flash = 0.75
+	last_hit_success = true
+	if knives_left <= 0:
+		state = GameState.LEVEL_CLEAR
+		_save_progress()
+
+func _angle_distance(a: float, b: float) -> float:
+	return absf(wrapf(a - b, -PI, PI))
+
+func _start_next_stage() -> void:
+	stage += 1
+	knives_left = KNIVES_PER_STAGE + mini(4, int((stage - 1) / 4))
+	planted_angles.clear()
+	knife_flying = false
+	target_angle = 0.0
+	spin_direction = -1.0 if stage % 2 == 0 else 1.0
+	target_speed = minf(2.15, 0.72 + float(stage - 1) * 0.085)
+	target_radius = BASE_RADIUS + (10.0 if stage % 5 == 0 else 0.0)
+	state = GameState.PLAYING
+	_save_progress()
+
+func _restart_run() -> void:
+	stage = 1
+	score = 0
+	knives_left = KNIVES_PER_STAGE
+	planted_angles.clear()
+	knife_flying = false
+	target_angle = 0.0
+	target_speed = 0.72
+	target_radius = BASE_RADIUS
+	spin_direction = 1.0
+	state = GameState.READY
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		best_score = int(config.get_value("progress", "best_score", 0))
+		skin_index = int(config.get_value("progress", "skin_index", 0)) % PALETTE.size()
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.set_value("progress", "best_score", best_score)
+	config.set_value("progress", "skin_index", skin_index)
+	config.save(SAVE_PATH)
 
 func _draw() -> void:
-	# Background
-	draw_rect(Rect2(Vector2.ZERO, Vector2(720, 1280)), Color("#101923"))
-	# Decorative Yemeni-inspired geometric border
-	for x in range(0, 720, 48):
-		draw_line(Vector2(x, 0), Vector2(x + 24, 18), Color("#8d6b3f", 0.45), 2.0)
-		draw_line(Vector2(x, 0), Vector2(x - 24, 18), Color("#8d6b3f", 0.45), 2.0)
-	# Header
-	draw_string(ThemeDB.fallback_font, Vector2(225, 90), "نصل اليمن", HORIZONTAL_ALIGNMENT_CENTER, 270, 42, Color("#f0d6a2"))
-	draw_string(ThemeDB.fallback_font, Vector2(225, 132), "YEMEN KNIFE HIT", HORIZONTAL_ALIGNMENT_CENTER, 270, 16, Color("#b99a69"))
-	# Target
-	draw_circle(CENTER, TARGET_RADIUS + 12.0, Color("#d0a45f"))
-	draw_circle(CENTER, TARGET_RADIUS, Color("#713d2b"))
-	draw_circle(CENTER, TARGET_RADIUS - 10.0, Color("#9a5837"))
-	draw_circle(CENTER, 22.0, Color("#e5bd78"))
-	for i in range(12):
-		var a := target_angle + TAU * float(i) / 12.0
-		var p := CENTER + Vector2(cos(a), sin(a)) * (TARGET_RADIUS - 5.0)
-		draw_circle(p, 5.0, Color("#edcf93"))
-	for a in stuck_angles:
-		var p := CENTER + Vector2(cos(a + target_angle), sin(a + target_angle)) * TARGET_RADIUS
-		_draw_knife(p, a + target_angle + PI / 2.0)
-	# Throwing knife
-	if flying:
-		_draw_knife(Vector2(360, flying_y), -PI / 2.0)
-	else:
-		_draw_knife(Vector2(360, 1040), -PI / 2.0)
-	# HUD
-	draw_string(ThemeDB.fallback_font, Vector2(80, 760), "السكاكين المتبقية: %d" % knives_left, HORIZONTAL_ALIGNMENT_CENTER, 560, 28, Color("#f0d6a2"))
-	draw_string(ThemeDB.fallback_font, Vector2(110, 1160), "اضغط للرمي", HORIZONTAL_ALIGNMENT_CENTER, 500, 30, Color("#f0d6a2"))
-	if game_over:
-		draw_rect(Rect2(0, 0, 720, 1280), Color(0, 0, 0, 0.72))
-		draw_string(ThemeDB.fallback_font, Vector2(180, 590), "انتهت الجولة", HORIZONTAL_ALIGNMENT_CENTER, 360, 44, Color("#f0d6a2"))
-		draw_string(ThemeDB.fallback_font, Vector2(150, 660), "اضغط للبدء من جديد", HORIZONTAL_ALIGNMENT_CENTER, 420, 26, Color.WHITE)
+	_draw_backdrop()
+	_draw_header()
+	_draw_target()
+	_draw_knife_row()
+	_draw_bottom_hint()
+	if state == GameState.READY:
+		_draw_overlay("استعد للتحدي", "المس الشاشة لرمي أول نصل", "ابدأ")
+	elif state == GameState.LEVEL_CLEAR:
+		_draw_overlay("أحسنت!", "اجتزت المرحلة  •  %d نقطة" % score, "المرحلة التالية")
+	elif state == GameState.GAME_OVER:
+		_draw_overlay("انتهت الجولة", "نتيجتك %d   •   أفضل نتيجة %d" % [score, best_score], "حاول مجدداً")
 
-func _draw_knife(pos: Vector2, angle: float) -> void:
-	var transform := Transform2D(angle, pos)
-	var blade := PackedVector2Array([Vector2(0, -34), Vector2(-7, 5), Vector2(7, 5)])
-	var handle := PackedVector2Array([Vector2(-5, 5), Vector2(5, 5), Vector2(5, 27), Vector2(-5, 27)])
-	draw_colored_polygon(transform * blade, Color("#dce3e5"))
-	draw_colored_polygon(transform * handle, Color("#6f3927"))
-	draw_line(transform * Vector2(-5, 8), transform * Vector2(5, 8), Color("#d6ad6b"), 2.0)
+func _draw_backdrop() -> void:
+	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), INK)
+	# Warm dusk glow and distant Yemeni mountain silhouettes.
+	draw_circle(Vector2(570, 300), 210, Color("#25333a"))
+	draw_circle(Vector2(570, 300), 150, Color("#2d3b3e"))
+	var far_mountains := PackedVector2Array([
+		Vector2(0, 610), Vector2(115, 470), Vector2(220, 585), Vector2(350, 440),
+		Vector2(490, 590), Vector2(610, 455), Vector2(720, 560), Vector2(720, 1280), Vector2(0, 1280)
+	])
+	draw_colored_polygon(far_mountains, Color("#192a31"))
+	var near_mountains := PackedVector2Array([
+		Vector2(0, 720), Vector2(130, 600), Vector2(270, 700), Vector2(430, 575),
+		Vector2(570, 700), Vector2(720, 610), Vector2(720, 1280), Vector2(0, 1280)
+	])
+	draw_colored_polygon(near_mountains, Color("#14232b"))
+	# Subtle geometric border inspired by traditional Yemeni ornament.
+	for x in range(18, 720, 48):
+		draw_line(Vector2(x, 18), Vector2(x + 22, 38), Color(GOLD, 0.34), 2.0)
+		draw_line(Vector2(x + 22, 38), Vector2(x + 44, 18), Color(GOLD, 0.34), 2.0)
+		draw_line(Vector2(x, 1260), Vector2(x + 22, 1240), Color(GOLD, 0.24), 2.0)
+		draw_line(Vector2(x + 22, 1240), Vector2(x + 44, 1260), Color(GOLD, 0.24), 2.0)
+
+func _draw_header() -> void:
+	_draw_centered("نَصْلُ اليَمَن", 76, 42, GOLD)
+	_draw_centered("Y E M E N   K N I F E   H I T", 112, 15, Color("#c4a779"))
+	_draw_centered("المرحلة %d%s" % [stage, "  •  تحدي الزعيم" if stage % 5 == 0 else ""], 178, 24, CREAM)
+	_draw_centered("النقاط  %d" % score, 218, 20, GOLD)
+	_draw_centered("أفضل نتيجة  %d" % best_score, 248, 15, Color("#b8b0a0"))
+
+func _draw_target() -> void:
+	# Ground shadow, layered timber target and ornamental inlay.
+	draw_ellipse(CENTER + Vector2(0, 18), Vector2(target_radius + 30, 24), Color(0, 0, 0, 0.22))
+	draw_circle(CENTER, target_radius + 22, Color("#b58a50"))
+	draw_circle(CENTER, target_radius + 15, Color("#e2bd78"))
+	draw_circle(CENTER, target_radius + 7, Color("#653b2d"))
+	draw_circle(CENTER, target_radius, Color("#9a5b3c"))
+	draw_circle(CENTER, target_radius - 12, Color("#75412f"))
+	draw_circle(CENTER, target_radius - 19, Color("#b9784b"))
+	for i in range(16):
+		var a := target_angle + TAU * float(i) / 16.0
+		var inner := CENTER + Vector2.from_angle(a) * (target_radius - 17)
+		var outer := CENTER + Vector2.from_angle(a) * (target_radius + 9)
+		draw_line(inner, outer, Color("#e4bd7a", 0.75), 3.0)
+	draw_circle(CENTER, 28, Color("#e8bd72"))
+	draw_circle(CENTER, 17, Color("#71412f"))
+	draw_circle(CENTER, 7, Color("#f6d89c"))
+	if stage % 5 == 0:
+		draw_arc(CENTER, target_radius + 29, 0.0, TAU, 72, Color("#e9a65f", 0.8), 4.0, true)
+	for angle in planted_angles:
+		var radial_angle := angle + target_angle
+		var position := CENTER + Vector2.from_angle(radial_angle) * (target_radius + 4)
+		_draw_knife(position, radial_angle - PI * 0.5, false)
+	if knife_flying:
+		_draw_knife(Vector2(360, knife_y), 0.0, true)
+	elif state == GameState.READY or state == GameState.PLAYING:
+		_draw_knife(Vector2(360, KNIFE_START_Y), 0.0, true)
+
+func _draw_knife(position: Vector2, rotation: float, is_player_knife: bool) -> void:
+	var transform := Transform2D(rotation, position)
+	var blade := PackedVector2Array([Vector2(0, -43), Vector2(-8, 5), Vector2(0, 10), Vector2(8, 5)])
+	var grip := PackedVector2Array([Vector2(-5, 9), Vector2(5, 9), Vector2(6, 34), Vector2(-6, 34)])
+	var colors: Dictionary = PALETTE[skin_index]
+	draw_colored_polygon(_transform_polygon(blade, transform), colors["blade"])
+	draw_colored_polygon(_transform_polygon(grip, transform), colors["handle"])
+	draw_line(transform * Vector2(-5, 13), transform * Vector2(5, 13), GOLD, 2.0)
+	draw_circle(transform * Vector2(0, 29), 2.5, Color("#e6c17d"))
+	if is_player_knife:
+		draw_line(transform * Vector2(-1, -35), transform * Vector2(-1, 2), Color(1, 1, 1, 0.45), 1.5)
+
+func _transform_polygon(points: PackedVector2Array, transform: Transform2D) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for point in points:
+		result.append(transform * point)
+	return result
+
+func _draw_knife_row() -> void:
+	var spacing := 42.0
+	var total_width := float(knives_left) * spacing
+	var start_x := (VIEW_SIZE.x - total_width) * 0.5
+	for i in range(knives_left):
+		var x := start_x + float(i) * spacing + 12.0
+		var p := Vector2(x, 760)
+		draw_line(p + Vector2(0, 10), p + Vector2(0, -10), GOLD, 3.0)
+		draw_circle(p, 3.0, CREAM)
+	_draw_centered("السكاكين المتبقية", 815, 18, Color("#d8c6a6"))
+
+func _draw_bottom_hint() -> void:
+	if state == GameState.PLAYING:
+		_draw_centered("المس للرمي  •  تجنب ملامسة الأنصال", 1165, 19, Color("#d9c39d"))
+	else:
+		_draw_centered("مغامرة مستوحاة من تراث اليمن", 1165, 17, Color("#b9a17a"))
+
+func _draw_overlay(title: String, subtitle: String, action: String) -> void:
+	draw_rect(Rect2(0, 0, 720, 1280), Color(0.025, 0.045, 0.06, 0.62))
+	draw_round_rect(Rect2(62, 500, 596, 290), 28, Color("#1b2a31"))
+	draw_round_rect(Rect2(68, 506, 584, 278), 24, Color("#26383d"))
+	draw_centered(title, 590, 38, GOLD)
+	draw_centered(subtitle, 650, 20, CREAM)
+	draw_round_rect(Rect2(155, 700, 410, 62), 18, Color("#b27b45"))
+	_draw_centered(action, 741, 23, Color("#1c2527"))
+
+func _draw_centered(text_value: String, y: float, font_size: int, color: Color) -> void:
+	var font := ThemeDB.fallback_font
+	if font == null:
+		return
+	draw_string(font, Vector2(30, y), text_value, HORIZONTAL_ALIGNMENT_CENTER, 660, font_size, color)
+
+func draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(48):
+		var a := TAU * float(i) / 48.0
+		points.append(center + Vector2(cos(a) * radii.x, sin(a) * radii.y))
+	draw_colored_polygon(points, color)
+
+func draw_round_rect(rect: Rect2, radius: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	var corners := [
+		{"center": rect.position + Vector2(radius, radius), "start": PI},
+		{"center": rect.position + Vector2(rect.size.x - radius, radius), "start": -PI * 0.5},
+		{"center": rect.position + rect.size - Vector2(radius, radius), "start": 0.0},
+		{"center": rect.position + Vector2(radius, rect.size.y - radius), "start": PI * 0.5}
+	]
+	for corner in corners:
+		for step in range(9):
+			var a: float = corner["start"] + (PI * 0.5) * float(step) / 8.0
+			points.append(corner["center"] + Vector2.from_angle(a) * radius)
+	draw_colored_polygon(points, color)
