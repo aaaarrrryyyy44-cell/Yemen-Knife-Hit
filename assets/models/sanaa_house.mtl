@@ -1,0 +1,53 @@
+newmtl plaster
+Ka 0.08 0.06 0.04
+Kd 0.55 0.31 0.20
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl limestone
+Ka 0.08 0.06 0.04
+Kd 0.78 0.63 0.43
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl white
+Ka 0.08 0.06 0.04
+Kd 0.88 0.80 0.65
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl stone
+Ka 0.08 0.06 0.04
+Kd 0.36 0.24 0.17
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl lime
+Ka 0.08 0.06 0.04
+Kd 0.71 0.53 0.36
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl dark
+Ka 0.08 0.06 0.04
+Kd 0.06 0.10 0.13
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl glass
+Ka 0.08 0.06 0.04
+Kd 0.18 0.43 0.50
+Ks 0.60 0.78 0.80
+Ns 90
+
+newmtl lattice
+Ka 0.08 0.06 0.04
+Kd 0.74 0.59 0.39
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl ochre
+Ka 0.08 0.06 0.04
+Kd 0.67 0.36 0.17
+Ks 0.25 0.18 0.12
+Ns 45
