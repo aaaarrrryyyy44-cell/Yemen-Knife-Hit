@@ -20,7 +20,7 @@ const PALETTE := [
 	{"blade": Color("#f0a66d"), "handle": Color("#343b54")}
 ]
 
-enum GameState { READY, PLAYING, LEVEL_CLEAR, GAME_OVER }
+enum GameState { READY, PLAYING, LEVEL_CLEAR, GAME_OVER, PAUSED }
 
 var state: GameState = GameState.READY
 var target_angle := 0.0
@@ -44,6 +44,7 @@ var ambience_player: AudioStreamPlayer
 var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_streams: Dictionary = {}
 var sfx_player_cursor := 0
+var boss_hits_left := 0
 
 func _ready() -> void:
 	_load_progress()
@@ -59,7 +60,8 @@ func _process(delta: float) -> void:
 		shake_time = maxf(0.0, shake_time - delta)
 	_update_impact_particles(delta)
 	if state == GameState.PLAYING:
-		target_angle = fposmod(target_angle + target_speed * spin_direction * delta, TAU)
+		var speed_factor := 1.0 + (0.16 * sin(elapsed * 2.4) if stage % 5 == 0 else 0.0)
+		target_angle = fposmod(target_angle + target_speed * speed_factor * spin_direction * delta, TAU)
 		if knife_flying:
 			knife_y -= KNIFE_SPEED * delta
 			if knife_y <= CENTER.y + target_radius + 22.0:
@@ -68,14 +70,28 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
-		_handle_primary_action()
+		_handle_primary_action(event.position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_handle_primary_action()
+		_handle_primary_action(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
 			_handle_primary_action()
 
-func _handle_primary_action() -> void:
+func _handle_primary_action(input_position: Vector2 = Vector2(-1, -1)) -> void:
+	if input_position.x >= 0.0:
+		if input_position.x > 625.0 and input_position.y < 150.0:
+			if state == GameState.PLAYING:
+				state = GameState.PAUSED
+				if ambience_player != null:
+					ambience_player.stream_paused = true
+			elif state == GameState.PAUSED:
+				state = GameState.PLAYING
+				if ambience_player != null:
+					ambience_player.stream_paused = false
+			return
+		if input_position.x < 175.0 and input_position.y > 1110.0:
+			_cycle_skin()
+			return
 	match state:
 		GameState.READY:
 			state = GameState.PLAYING
@@ -87,6 +103,10 @@ func _handle_primary_action() -> void:
 			_start_next_stage()
 		GameState.GAME_OVER:
 			_restart_run()
+		GameState.PAUSED:
+			state = GameState.PLAYING
+			if ambience_player != null:
+				ambience_player.stream_paused = false
 
 func _throw_knife() -> void:
 	if knife_flying or state != GameState.PLAYING:
@@ -116,10 +136,30 @@ func _resolve_impact() -> void:
 	var impact_position := CENTER + Vector2.from_angle(hit_angle + target_angle) * target_radius
 	_spawn_impact_particles(impact_position, 18, Color("#f3cf8a"))
 	_play_sfx("hit")
-	if knives_left <= 0:
-		state = GameState.LEVEL_CLEAR
-		_play_sfx("clear")
-		_save_progress()
+	if stage % 5 == 0:
+		boss_hits_left -= 1
+		if boss_hits_left <= 0:
+			score += 100 * stage
+			_complete_stage()
+	elif knives_left <= 0:
+		_complete_stage()
+
+func _complete_stage() -> void:
+	state = GameState.LEVEL_CLEAR
+	_play_sfx("clear")
+	_save_progress()
+
+func _cycle_skin() -> void:
+	var unlocked_count := 1
+	if best_score >= 100:
+		unlocked_count = 2
+	if best_score >= 300:
+		unlocked_count = 3
+	if best_score >= 600:
+		unlocked_count = 4
+	skin_index = (skin_index + 1) % unlocked_count
+	_save_progress()
+	_play_sfx("stage")
 
 func _angle_distance(a: float, b: float) -> float:
 	return absf(wrapf(a - b, -PI, PI))
@@ -128,6 +168,7 @@ func _start_next_stage() -> void:
 	_play_sfx("stage")
 	stage += 1
 	knives_left = KNIVES_PER_STAGE + mini(4, int((stage - 1) / 4))
+	boss_hits_left = 4 if stage % 5 == 0 else 0
 	planted_angles.clear()
 	knife_flying = false
 	target_angle = 0.0
@@ -141,6 +182,7 @@ func _restart_run() -> void:
 	stage = 1
 	score = 0
 	knives_left = KNIVES_PER_STAGE
+	boss_hits_left = 0
 	planted_angles.clear()
 	knife_flying = false
 	target_angle = 0.0
@@ -178,6 +220,8 @@ func _draw() -> void:
 		_draw_overlay("أحسنت!", "اجتزت المرحلة  •  %d نقطة" % score, "المرحلة التالية")
 	elif state == GameState.GAME_OVER:
 		_draw_overlay("انتهت الجولة", "نتيجتك %d   •   أفضل نتيجة %d" % [score, best_score], "حاول مجدداً")
+	elif state == GameState.PAUSED:
+		_draw_overlay("اللعبة متوقفة", "استرح قليلاً ثم أكمل التحدي", "متابعة")
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -361,6 +405,11 @@ func _draw_header() -> void:
 	_draw_centered("المرحلة %d%s" % [stage, "  •  تحدي الزعيم" if stage % 5 == 0 else ""], 178, 24, CREAM)
 	_draw_centered("النقاط  %d" % score, 218, 20, GOLD)
 	_draw_centered("أفضل نتيجة  %d" % best_score, 248, 15, Color("#b8b0a0"))
+	if stage % 5 == 0:
+		_draw_centered("طاقة الزعيم  %d / 4" % boss_hits_left, 282, 17, Color("#efaa68"))
+	if state == GameState.PLAYING:
+		draw_round_rect(Rect2(638, 48, 54, 54), 14, Color("#b27b45", 0.9))
+		_draw_centered("Ⅱ", 88, 25, Color("#1c2527"))
 
 func _draw_target() -> void:
 	# Ground shadow, layered timber target and ornamental inlay.
@@ -393,6 +442,9 @@ func _draw_target() -> void:
 		draw_arc(CENTER, target_radius + 35.0 + (1.0 - impact_flash) * 34.0, 0.0, TAU, 64, Color(1.0, 0.78, 0.43, impact_flash * 0.22), 5.0, true)
 	if stage % 5 == 0:
 		draw_arc(CENTER, target_radius + 29, 0.0, TAU, 72, Color("#e9a65f", 0.8), 4.0, true)
+		for shield_index in range(4):
+			var shield_angle := target_angle + TAU * float(shield_index) / 4.0
+			draw_arc(CENTER, target_radius + 35.0, shield_angle + 0.12, shield_angle + 1.18, 18, Color("#e6a45b", 0.72), 7.0, true)
 		_draw_boss_crown()
 	for angle in planted_angles:
 		var radial_angle := angle + target_angle
@@ -511,6 +563,7 @@ func _draw_knife_row() -> void:
 func _draw_bottom_hint() -> void:
 	if state == GameState.PLAYING:
 		_draw_centered("المس للرمي  •  تجنب ملامسة الأنصال", 1165, 19, Color("#d9c39d"))
+	_draw_centered("المظهر %d  •  المس هنا للتبديل" % (skin_index + 1), 1215, 15, Color("#d6b77f"))
 	else:
 		_draw_centered("مغامرة مستوحاة من تراث اليمن", 1165, 17, Color("#b9a17a"))
 
