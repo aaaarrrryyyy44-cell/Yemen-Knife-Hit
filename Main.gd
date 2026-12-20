@@ -173,6 +173,8 @@ func _draw_backdrop() -> void:
 		Vector2(570, 700), Vector2(720, 610), Vector2(720, 1280), Vector2(0, 1280)
 	])
 	draw_colored_polygon(near_mountains, Color("#14232b"))
+	_draw_yemeni_skyline()
+	_draw_hanging_lanterns()
 	# Subtle geometric border inspired by traditional Yemeni ornament.
 	for x in range(18, 720, 48):
 		draw_line(Vector2(x, 18), Vector2(x + 22, 38), Color(GOLD, 0.34), 2.0)
@@ -196,6 +198,16 @@ func _draw_target() -> void:
 	draw_circle(CENTER, target_radius, Color("#9a5b3c"))
 	draw_circle(CENTER, target_radius - 12, Color("#75412f"))
 	draw_circle(CENTER, target_radius - 19, Color("#b9784b"))
+	# Carved timber grain and brass studs.
+	for grain in range(7):
+		var gy := -float(target_radius - 28) + float(grain) * float(target_radius - 22) / 3.0
+		var half_width := sqrt(maxf(0.0, pow(target_radius - 25.0, 2.0) - pow(gy, 2.0)))
+		draw_line(CENTER + Vector2(-half_width, gy), CENTER + Vector2(half_width, gy), Color("#542f28", 0.16), 2.0)
+	for stud in range(12):
+		var a := TAU * float(stud) / 12.0
+		var p := CENTER + Vector2.from_angle(a) * (target_radius + 14.0)
+		draw_circle(p, 3.5, Color("#f1d18d"))
+		draw_circle(p, 1.4, Color("#8d633d"))
 	for i in range(16):
 		var a := target_angle + TAU * float(i) / 16.0
 		var inner := CENTER + Vector2.from_angle(a) * (target_radius - 17)
@@ -206,6 +218,7 @@ func _draw_target() -> void:
 	draw_circle(CENTER, 7, Color("#f6d89c"))
 	if stage % 5 == 0:
 		draw_arc(CENTER, target_radius + 29, 0.0, TAU, 72, Color("#e9a65f", 0.8), 4.0, true)
+		_draw_boss_crown()
 	for angle in planted_angles:
 		var radial_angle := angle + target_angle
 		var position := CENTER + Vector2.from_angle(radial_angle) * (target_radius + 4)
@@ -232,6 +245,82 @@ func _transform_polygon(points: PackedVector2Array, transform: Transform2D) -> P
 	for point in points:
 		result.append(transform * point)
 	return result
+
+
+func _draw_yemeni_skyline() -> void:
+	# Regional scenery rotates through Sana'a, Shibam, Socotra and Aden.
+	var region := int((stage - 1) / 5) % 4
+	var wall_colors := [Color("#8b5940"), Color("#9b6546"), Color("#6d7964"), Color("#a45e43")]
+	var wall_color: Color = wall_colors[region]
+	for side in range(2):
+		var base_x := -18.0 if side == 0 else 565.0
+		for building in range(3):
+			var x := base_x + float(building) * 62.0
+			var width := 54.0 if region != 1 else 48.0
+			var height := 150.0 + float((building * 37 + stage * 11) % 95)
+			var top := 1010.0 - height
+			draw_rect(Rect2(x, top, width, height), wall_color.darkened(float(building) * 0.09))
+			draw_rect(Rect2(x + 5, top + 8, width - 10, height - 8), wall_color.lightened(0.08))
+			var roof := PackedVector2Array([
+				Vector2(x - 3, top + 8), Vector2(x + 5, top - 3),
+				Vector2(x + width * 0.5, top + 5), Vector2(x + width - 5, top - 3),
+				Vector2(x + width + 3, top + 8)
+			])
+			draw_colored_polygon(roof, Color("#d8b98a"))
+			for floor_index in range(2, int(height / 35.0)):
+				var wy := top + float(floor_index) * 31.0
+				for window_index in range(2):
+					var wx := x + 10.0 + float(window_index) * 23.0
+					draw_rect(Rect2(wx, wy, 12, 19), Color("#352d2a"))
+					draw_rect(Rect2(wx - 2, wy - 2, 16, 3), Color("#e4d0a8"))
+					draw_line(Vector2(wx + 6, wy), Vector2(wx + 6, wy + 18), Color("#c8a77b"), 1.5)
+			if region == 0:
+				draw_arc(Vector2(x + width * 0.5, top + 47), 13, PI, TAU, 18, Color("#f0d8ad"), 3.0)
+			elif region == 1:
+				for band in range(1, 4):
+					var by := top + height * float(band) / 4.0
+					draw_line(Vector2(x, by), Vector2(x + width, by), Color("#d2a174", 0.55), 3.0)
+	if region == 2:
+		for tree_x in [75.0, 635.0]:
+			draw_line(Vector2(tree_x, 1000), Vector2(tree_x, 875), Color("#554a35"), 8.0)
+			draw_line(Vector2(tree_x, 900), Vector2(tree_x - 30, 860), Color("#554a35"), 5.0)
+			draw_line(Vector2(tree_x, 900), Vector2(tree_x + 30, 860), Color("#554a35"), 5.0)
+			draw_circle(Vector2(tree_x - 32, 855), 17, Color("#64704b"))
+			draw_circle(Vector2(tree_x + 32, 855), 17, Color("#64704b"))
+			draw_circle(Vector2(tree_x, 842), 20, Color("#778257"))
+	elif region == 3:
+		draw_line(Vector2(0, 1000), Vector2(720, 1000), Color("#537b7c", 0.35), 3.0)
+		for palm_x in [85.0, 625.0]:
+			draw_line(Vector2(palm_x, 1005), Vector2(palm_x + 8, 880), Color("#73513a"), 7.0)
+			for frond in range(6):
+				var a := -PI * 0.95 + float(frond) * PI * 0.19
+				draw_line(Vector2(palm_x + 8, 880), Vector2(palm_x + 8, 880) + Vector2.from_angle(a) * 42.0, Color("#657b4c"), 5.0)
+
+func _draw_hanging_lanterns() -> void:
+	for lantern_x in [92.0, 628.0]:
+		var sway := sin(elapsed * 1.1 + lantern_x) * 4.0
+		var top := Vector2(lantern_x + sway, 290)
+		draw_line(top + Vector2(0, -80), top, Color("#c8a36a", 0.55), 2.0)
+		draw_colored_polygon(PackedVector2Array([
+			top + Vector2(-13, 0), top + Vector2(13, 0),
+			top + Vector2(10, 34), top + Vector2(0, 42),
+			top + Vector2(-10, 34)
+		]), Color("#9d693e"))
+		draw_rect(Rect2(top + Vector2(-8, 7), Vector2(16, 22)), Color("#f4bd68", 0.7))
+		draw_line(top + Vector2(-8, 7), top + Vector2(8, 7), GOLD, 2.0)
+		draw_circle(top + Vector2(0, 24), 17, Color("#f2b75b", 0.08))
+
+func _draw_boss_crown() -> void:
+	var crown_y := CENTER.y - target_radius - 47.0
+	var crown := PackedVector2Array([
+		Vector2(CENTER.x - 34, crown_y + 25), Vector2(CENTER.x - 29, crown_y - 4),
+		Vector2(CENTER.x - 10, crown_y + 12), Vector2(CENTER.x, crown_y - 18),
+		Vector2(CENTER.x + 10, crown_y + 12), Vector2(CENTER.x + 29, crown_y - 4),
+		Vector2(CENTER.x + 34, crown_y + 25)
+	])
+	draw_colored_polygon(crown, Color("#e5b75f"))
+	draw_polyline(crown, Color("#fff0c4"), 2.0, true)
+	draw_circle(Vector2(CENTER.x, crown_y + 10), 5, Color("#8f4334"))
 
 func _draw_knife_row() -> void:
 	var spacing := 42.0
