@@ -24,7 +24,7 @@ Implemented in the current 3D slice:
 - Arabic HUD labels explicitly use right-to-left text direction, including the title, score, status prompts, and skin control.
 - Cinematic lighting pass with warm directional key light and tuned shadow bias, cool ambient fill, restrained atmospheric depth fog, and filmic tonemapping.
 - Material response pass with bounded metallic/roughness values, Schlick-GGX specular response, and a subtle clearcoat layer for non-metallic timber and leather surfaces.
-- Lightweight procedural PBR shader (`assets/shaders/yemeni_surface.gdshader`) applied per imported material surface to the carved target inlay and regional landmarks. At startup, it generates seamless 128×128 albedo, tangent-space normal, and roughness maps for clay, wood, and brass, then binds them to the shader alongside material-specific color, grain, roughness, and metallic parameters.
+- Lightweight procedural PBR shader (`assets/shaders/yemeni_surface.gdshader`) applied per imported material surface to the carved target inlay and regional landmarks. At startup, it generates seamless 128×128 albedo, tangent-space normal, and roughness maps for clay, wood, and brass, builds mipmaps for mobile sampling, then binds them to the shader alongside material-specific color, grain, roughness, and metallic parameters.
 
 ## Asset milestone 1 — Yemeni hero meshes
 
