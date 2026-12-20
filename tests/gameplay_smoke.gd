@@ -1,41 +1,67 @@
 extends SceneTree
 
 func _initialize() -> void:
+	var timeout := create_timer(30.0)
+	timeout.timeout.connect(_on_timeout)
 	call_deferred("_run_smoke_test")
+
+func _on_timeout() -> void:
+	push_error("Gameplay smoke test timed out.")
+	quit(1)
+
+func _expect(condition: bool, message: String) -> bool:
+	if not condition:
+		push_error(message)
+		quit(1)
+		return false
+	return true
 
 func _run_smoke_test() -> void:
 	var packed := load("res://Yemen3D.tscn") as PackedScene
-	assert(packed != null, "Main 3D scene must load")
+	if not _expect(packed != null, "Main 3D scene must load"):
+		return
 	var game := packed.instantiate()
 	root.add_child(game)
 	await process_frame
-	assert(game.target_root != null, "3D rotating target must exist")
-	assert(game.boss_ring != null, "Boss ring must be created")
-	assert(game.mode == 0, "Game must start in READY state")
+	if not _expect(game.target_root != null, "3D rotating target must exist"):
+		return
+	if not _expect(game.boss_ring != null, "Boss ring must be created"):
+		return
+	if not _expect(game.mode == 0, "Game must start in READY state"):
+		return
 
 	game.call("_primary_action")
-	assert(game.mode == 1, "Primary action must enter PLAYING")
-	assert(game.knife_flying, "Primary action must spawn a flying knife")
-	assert(is_equal_approx(game.knife_node.position.y, game.KNIFE_START_Y), "Knife must start below the target")
+	if not _expect(game.mode == 1, "Primary action must enter PLAYING"):
+		return
+	if not _expect(game.knife_flying, "Primary action must spawn a flying knife"):
+		return
+	if not _expect(absf(game.knife_node.position.y + 2.75) < 0.001, "Knife must start below the target"):
+		return
 
 	game.call("_toggle_pause")
-	assert(game.mode == 4, "Pause must stop gameplay")
+	if not _expect(game.mode == 4, "Pause must stop gameplay"):
+		return
 	game.call("_toggle_pause")
-	assert(game.mode == 1, "Resume must restore gameplay")
+	if not _expect(game.mode == 1, "Resume must restore gameplay"):
+		return
 
 	# A throw from the bottom must be planted at the bottom of the target.
 	game.target_angle = 0.0
 	game.call("_resolve_impact")
-	assert(game.planted_angles.size() == 1, "A clear impact must plant one knife")
-	assert(absf(wrapf(game.planted_angles[0] - PI, -PI, PI)) < 0.001, "Impact angle must match the bottom entry point")
-	assert(game.mode == 1, "A normal hit must keep the round active")
+	if not _expect(game.planted_angles.size() == 1, "A clear impact must plant one knife"):
+		return
+	if not _expect(absf(wrapf(game.planted_angles[0] - PI, -PI, PI)) < 0.001, "Impact angle must match the bottom entry point"):
+		return
+	if not _expect(game.mode == 1, "A normal hit must keep the round active"):
+		return
 
 	# Repeating the same throw must collide with the planted knife.
 	game.knife_flying = true
 	game.knife_node = game.call("_make_knife")
 	game.add_child(game.knife_node)
 	game.call("_resolve_impact")
-	assert(game.mode == 3, "Overlapping planted knives must fail the round")
+	if not _expect(game.mode == 3, "Overlapping planted knives must fail the round"):
+		return
 
 	# Boss health must finish the stage at zero and award the clear state.
 	var boss_game := packed.instantiate()
@@ -48,10 +74,12 @@ func _run_smoke_test() -> void:
 	boss_game.knife_node = boss_game.call("_make_knife")
 	boss_game.add_child(boss_game.knife_node)
 	boss_game.call("_resolve_impact")
-	assert(boss_game.boss_health == 0, "Boss health must decrement on a hit")
-	assert(boss_game.mode == 2, "Defeating the boss must clear the stage")
+	if not _expect(boss_game.boss_health == 0, "Boss health must decrement on a hit"):
+		return
+	if not _expect(boss_game.mode == 2, "Defeating the boss must clear the stage"):
+		return
 
 	game.queue_free()
 	boss_game.queue_free()
-	print("Yemen3D smoke test passed: scene, knife trajectory, pause/resume, impact angle, collision and boss clear.")
+	print("Yemen3D smoke test passed: scene, knife trajectory, pause/resume, impact angle, planted-knife collision and boss clear.")
 	quit(0)
