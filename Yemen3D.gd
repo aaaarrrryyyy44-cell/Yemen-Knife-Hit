@@ -198,7 +198,7 @@ func _restart() -> void:
 func _update_planted_visuals() -> void:
 	var knife := _make_knife()
 	knife.name = "PlantedKnife%02d" % planted_angles.size()
-	var a := planted_angles.back()
+	var a: float = planted_angles.back()
 	knife.position = Vector3(sin(a) * (TARGET_RADIUS + 0.04), cos(a) * (TARGET_RADIUS + 0.04), 0.12)
 	knife.rotation.z = -a
 	target_root.add_child(knife)
@@ -303,8 +303,8 @@ func _build_sanaa_facades() -> void:
 	for side in [-1.0, 1.0]:
 		for i in range(4):
 			var height := 1.55 + float((i * 3) % 4) * 0.34
-			var x := side * (2.0 + float(i) * 0.72)
-			var z := -1.3 - float(i % 2) * 0.6
+			var x: float = float(side) * (2.0 + float(i) * 0.72)
+			var z: float = -1.3 - float(i % 2) * 0.6
 			var facade := MeshInstance3D.new()
 			var body := BoxMesh.new()
 			body.size = Vector3(0.72, height, 0.55)
