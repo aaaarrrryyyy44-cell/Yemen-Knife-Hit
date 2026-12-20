@@ -323,6 +323,7 @@ func _spawn_impact_burst(world_position: Vector3, tint: Color) -> void:
 
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
+	world.name = "CinematicWorldEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -335,16 +336,27 @@ func _build_world() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#9eb4bd")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.62
+	env.fog_enabled = true
+	env.fog_light_color = Color("#87958d")
+	env.fog_light_energy = 0.32
+	env.fog_density = 0.006
+	env.fog_sun_scatter = 0.08
+	env.fog_aerial_perspective = 0.12
+	env.fog_sky_affect = 0.08
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = env
 	add_child(world)
 
 	var key := DirectionalLight3D.new()
+	key.name = "WarmKeyLight"
 	key.rotation_degrees = Vector3(-32.0, -24.0, -18.0)
 	key.light_color = Color("#ffd6a0")
 	key.light_energy = 1.15
 	key.shadow_enabled = true
+	key.shadow_bias = 0.035
+	key.shadow_normal_bias = 1.5
+	key.light_size = 0.035
 	add_child(key)
 
 	camera = Camera3D.new()
@@ -622,8 +634,15 @@ func _make_knife() -> Node3D:
 func _material(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.metallic = metallic
-	material.roughness = roughness
+	material.metallic = clampf(metallic, 0.0, 1.0)
+	material.roughness = clampf(roughness, 0.08, 1.0)
+	material.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+	material.metallic_specular = 0.55
+	# Subtle varnish response for non-metallic timber, leather, and masonry.
+	if metallic < 0.4 and roughness < 0.9:
+		material.clearcoat_enabled = true
+		material.clearcoat = 0.18
+		material.clearcoat_roughness = 0.42
 	return material
 
 func _build_hud() -> void:
