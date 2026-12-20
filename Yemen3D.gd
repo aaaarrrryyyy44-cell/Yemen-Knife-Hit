@@ -35,6 +35,7 @@ var subhud: Label
 var status_label: Label
 var camera: Camera3D
 var sfx_player: AudioStreamPlayer
+var music_player: AudioStreamPlayer
 var sfx_cache: Dictionary = {}
 var boss_ring: MeshInstance3D
 var pause_label: Label
@@ -53,6 +54,7 @@ func _ready() -> void:
 	_build_target()
 	_build_hud()
 	_load_progress()
+	_start_music()
 	_refresh_environment_for_stage()
 	_update_hud()
 
@@ -147,6 +149,11 @@ func _toggle_audio() -> void:
 	audio_muted = not audio_muted
 	if sfx_player != null and sfx_player.playing:
 		sfx_player.stop()
+	if audio_muted:
+		if music_player != null:
+			music_player.stop()
+	else:
+		_start_music()
 	_save_progress()
 	_update_hud()
 
@@ -846,6 +853,64 @@ func _update_hud() -> void:
 			status_label.text = "انتهت الجولة\nالمس لإعادة المحاولة"
 		Mode.PAUSED:
 			status_label.text = "اللعبة متوقفة\nاضغط متابعة أو Escape"
+
+func _build_orchestral_music() -> AudioStreamWAV:
+	# Original synthesized cinematic bed: sustained strings, low brass, plucked accents and soft timpani.
+	const sample_rate := 22050
+	const duration := 8.0
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	var chords := [
+		[146.83, 174.61, 220.0],
+		[116.54, 146.83, 233.08],
+		[130.81, 164.81, 196.0],
+		[110.0, 138.59, 164.81]
+	]
+	var melody := [293.66, 349.23, 440.0, 392.0, 349.23, 293.66, 261.63, 293.66, 329.63, 392.0, 349.23, 329.63, 293.66, 261.63, 220.0, 293.66]
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var chord_index := mini(3, int(t / 2.0))
+		var vibrato := sin(TAU * 5.0 * t) * 0.018
+		var strings := 0.0
+		for frequency in chords[chord_index]:
+			var phase := TAU * float(frequency) * t + vibrato
+			strings += sin(phase) * 0.040 + sin(phase * 2.0) * 0.010 + sin(phase * 3.0) * 0.003
+		var bass_frequency: float = float(chords[chord_index][0]) * 0.5
+		var brass_phase := TAU * bass_frequency * t
+		var brass := sin(brass_phase) * 0.055 + sin(brass_phase * 2.0) * 0.014
+		var melody_index := posmod(int(t / 0.5), melody.size())
+		var melody_frequency: float = melody[melody_index]
+		var melody_age := fposmod(t, 0.5)
+		var pluck_envelope := exp(-melody_age * 5.5) * minf(1.0, melody_age * 45.0)
+		var pluck := sin(TAU * melody_frequency * t) * pluck_envelope * 0.018
+		var beat_age := fposmod(t, 2.0)
+		var timpani_envelope := exp(-beat_age * 3.2) * minf(1.0, beat_age * 35.0)
+		var timpani := sin(TAU * (58.0 + 24.0 * exp(-beat_age * 2.0)) * t) * timpani_envelope * 0.045
+		var segment_fade := minf(1.0, fposmod(t, 2.0) / 0.18)
+		var sample := (strings + brass + pluck + timpani) * (0.78 + segment_fade * 0.22)
+		sample = clampf(sample, -0.85, 0.85)
+		pcm.encode_s16(i * 2, int(sample * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = sample_count
+	stream.data = pcm
+	return stream
+
+func _start_music() -> void:
+	if audio_muted:
+		return
+	if music_player == null:
+		music_player = AudioStreamPlayer.new()
+		music_player.name = "OriginalOrchestralMusic"
+		music_player.volume_db = -13.0
+		music_player.stream = _build_orchestral_music()
+		add_child(music_player)
+	if DisplayServer.get_name() != "headless" and not music_player.playing:
+		music_player.play()
 
 func _play_tone(frequency: float, duration: float) -> void:
 	# Cache synthesized cues so repeated throws do not allocate PCM buffers every time.
