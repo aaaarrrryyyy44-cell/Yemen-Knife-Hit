@@ -89,6 +89,10 @@ func _run_smoke_test() -> void:
 		return
 	if not _expect(game.target_root != null, "3D rotating target must exist"):
 		return
+	if not _expect(game.mute_label != null and game.vibration_label != null and game.pause_label != null, "Audio, haptic, and pause controls must be present"):
+		return
+	if not _expect(game.hud.position.x >= 145.0, "HUD title must not overlap left-side accessibility controls"):
+		return
 	if not _expect(game.environment_sets.size() == 4, "Four Yemeni environment chapters must be constructed"):
 		return
 	if not _expect(game.environment_sets[0].visible and not game.environment_sets[1].visible, "Sana'a environment must be active in the first chapter"):
