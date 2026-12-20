@@ -38,9 +38,19 @@ func _run_smoke_test() -> void:
 	var game := packed.instantiate()
 	root.add_child(game)
 	await process_frame
+	var authored_knife := game.call("_make_knife") as Node3D
+	if not _expect(authored_knife != null, "Knife factory must return a 3D node"):
+		return
+	if not _expect(authored_knife.get_child_count() == 1, "Imported knife asset must be used instead of primitive fallback"):
+		return
+	var knife_instance := authored_knife.get_child(0) as MeshInstance3D
+	if not _expect(knife_instance != null and knife_instance.mesh == knife_asset, "Knife instance must use the imported authored mesh"):
+		return
 	if not _expect(game.target_root != null, "3D rotating target must exist"):
 		return
 	if not _expect(game.boss_ring != null, "Boss ring must be created"):
+		return
+	if not _expect(game.target_root.get_node_or_null("YemeniCarvedFaceInlay") != null, "Target must use the imported carved inlay asset"):
 		return
 	if not _expect(game.mode == 0, "Game must start in READY state"):
 		return
