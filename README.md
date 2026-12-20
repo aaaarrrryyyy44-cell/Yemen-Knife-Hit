@@ -20,6 +20,8 @@ Implemented in the current 3D slice:
 - Runtime-synthesized placeholder feedback tones cached after first use.
 - Procedural stepped Sana'a-inspired mud-brick facades with recessed windows and roof crenellations.
 - Portrait 720×1280 viewport and mobile-oriented GL Compatibility renderer.
+- Cinematic lighting pass with warm directional key light and tuned shadow bias, cool ambient fill, restrained atmospheric depth fog, and filmic tonemapping.
+- Material response pass with bounded metallic/roughness values, Schlick-GGX specular response, and a subtle clearcoat layer for non-metallic timber and leather surfaces.
 
 ## Asset milestone 1 — Yemeni hero meshes
 
