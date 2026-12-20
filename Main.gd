@@ -162,7 +162,7 @@ func _resolve_impact() -> void:
 	elif knives_left <= 0:
 		_complete_stage()
 
-		func _complete_stage() -> void:
+func _complete_stage() -> void:
 	state = GameState.LEVEL_CLEAR
 	best_score = maxi(best_score, score)
 	_play_sfx("clear")
