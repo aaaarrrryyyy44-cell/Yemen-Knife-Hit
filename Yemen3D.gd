@@ -475,6 +475,17 @@ func _add_environment_asset(parent: Node3D, asset_path: String, asset_name: Stri
 	instance.mesh = imported
 	instance.position = asset_position
 	instance.scale = asset_scale
+	var palette: Array[Color] = []
+	if asset_path.contains("sanaa"):
+		palette = [Color("#89563f"), Color("#d8b783"), Color("#304650"), Color("#c9a273"), Color("#74503d")]
+	elif asset_path.contains("shibam"):
+		palette = [Color("#87523b"), Color("#b77c55"), Color("#e0c39a"), Color("#594035"), Color("#9a6748")]
+	elif asset_path.contains("socotra"):
+		palette = [Color("#765039"), Color("#45613a"), Color("#91a95d"), Color("#c5a66d")]
+	elif asset_path.contains("aden"):
+		palette = [Color("#d4c19b"), Color("#287d83"), Color("#9e8a6d"), Color("#344b51"), Color("#e1d4b6")]
+	if not palette.is_empty():
+		_apply_procedural_pbr(instance, palette, 2.4, 0.82 if asset_path.contains("sanaa") or asset_path.contains("shibam") else 0.72, 0.0, 0.34)
 	parent.add_child(instance)
 
 func _refresh_environment_for_stage() -> void:
@@ -483,6 +494,30 @@ func _refresh_environment_for_stage() -> void:
 	var active_index := posmod(int((stage - 1) / 5), environment_sets.size())
 	for i in range(environment_sets.size()):
 		environment_sets[i].visible = i == active_index
+
+func _make_procedural_surface_material(color: Color, detail_scale: float, roughness: float, metallic: float, grain_amount: float) -> ShaderMaterial:
+	var surface_shader := load("res://assets/shaders/yemeni_surface.gdshader") as Shader
+	if surface_shader == null:
+		push_error("Missing procedural PBR shader resource.")
+		return null
+	var material := ShaderMaterial.new()
+	material.shader = surface_shader
+	material.set_shader_parameter("base_color", color)
+	material.set_shader_parameter("detail_scale", detail_scale)
+	material.set_shader_parameter("surface_roughness", roughness)
+	material.set_shader_parameter("surface_metallic", metallic)
+	material.set_shader_parameter("grain_amount", grain_amount)
+	material.set_shader_parameter("detail_strength", 0.12)
+	return material
+
+func _apply_procedural_pbr(instance: MeshInstance3D, palette: Array[Color], detail_scale: float, roughness: float, metallic: float, grain_amount: float) -> void:
+	if instance.mesh == null or palette.is_empty():
+		return
+	for surface_index in range(instance.mesh.get_surface_count()):
+		var color := palette[surface_index % palette.size()]
+		var material := _make_procedural_surface_material(color, detail_scale, roughness, metallic, grain_amount)
+		if material != null:
+			instance.set_surface_override_material(surface_index, material)
 
 func _build_target() -> void:
 	target_root = Node3D.new()
@@ -504,6 +539,12 @@ func _build_target() -> void:
 		inlay.name = "YemeniCarvedFaceInlay"
 		inlay.mesh = inlay_mesh
 		inlay.position.z = 0.315
+		var inlay_palette: Array[Color] = [
+			Color("#98613f"),
+			Color("#38251f"),
+			Color("#d2a45f")
+		]
+		_apply_procedural_pbr(inlay, inlay_palette, 3.2, 0.66, 0.12, 0.48)
 		target_root.add_child(inlay)
 
 	for i in range(12):
