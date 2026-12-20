@@ -78,8 +78,6 @@ func _process(delta: float) -> void:
 		target_root.scale = Vector3.ONE * pulse_scale
 	elif target_root != null:
 		target_root.scale = Vector3.ONE
-	if hud != null:
-		_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
@@ -116,12 +114,14 @@ func _primary_action() -> void:
 			_restart()
 		Mode.PAUSED:
 			_toggle_pause()
+	_update_hud()
 
 func _toggle_pause() -> void:
 	if mode == Mode.PLAYING:
 		mode = Mode.PAUSED
 	elif mode == Mode.PAUSED:
 		mode = Mode.PLAYING
+	_update_hud()
 
 func _unlocked_skin_count() -> int:
 	if best_score >= 600:
@@ -161,6 +161,7 @@ func _resolve_impact() -> void:
 				knife_node.queue_free()
 			knife_node = null
 			_play_tone(115.0, 0.28)
+			_update_hud()
 			return
 	planted_angles.append(hit_angle)
 	knives_left -= 1
@@ -183,6 +184,7 @@ func _resolve_impact() -> void:
 	elif knives_left <= 0:
 		mode = Mode.CLEAR
 	_update_planted_visuals()
+	_update_hud()
 
 func _next_stage() -> void:
 	stage += 1
@@ -199,6 +201,7 @@ func _next_stage() -> void:
 	boss_ring.visible = stage % 5 == 0
 	mode = Mode.PLAYING
 	_save_progress()
+	_update_hud()
 
 func _restart() -> void:
 	stage = 1
@@ -215,6 +218,7 @@ func _restart() -> void:
 	target_root.rotation.z = 0.0
 	boss_ring.visible = false
 	mode = Mode.READY
+	_update_hud()
 
 func _update_planted_visuals() -> void:
 	var knife := _make_knife()
