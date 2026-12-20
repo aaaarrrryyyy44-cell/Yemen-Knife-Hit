@@ -22,6 +22,7 @@ Implemented in the current 3D slice:
 - Portrait 720×1280 viewport and mobile-oriented GL Compatibility renderer.
 - Cinematic lighting pass with warm directional key light and tuned shadow bias, cool ambient fill, restrained atmospheric depth fog, and filmic tonemapping.
 - Material response pass with bounded metallic/roughness values, Schlick-GGX specular response, and a subtle clearcoat layer for non-metallic timber and leather surfaces.
+- Lightweight procedural PBR shader (`assets/shaders/yemeni_surface.gdshader`) applied per imported material surface to the carved target inlay and regional landmarks, with material-specific color palettes, spatial grain/mottling, roughness variation, and metallic response. This is shader-generated surface detail, not a baked texture-map set.
 
 ## Asset milestone 1 — Yemeni hero meshes
 
@@ -42,7 +43,7 @@ Four original multi-material OBJ environment meshes now live in `assets/models/`
 
 Each mesh has its own MTL material library. The game switches the visible environment chapter every five stages: Sana'a (1–5), Shibam (6–10), Socotra (11–15), then Aden (16–20), repeating thereafter. The smoke test checks that all four assets import with multiple material surfaces, contain no zero-area triangles, have finite normalized UV coordinates, and that all four chapter switches work. The knife mesh was additionally cleaned of 80 degenerate pole triangles before acceptance. All six OBJ meshes now include normalized per-face planar-projection UV coordinates; automated checks validate UV presence, finiteness and 0–1 bounds. These are a functional UV baseline, not artist-unwrapped texture atlases: seams, texel density and distortion still need DCC review before final PBR texture production.
 
-These are original stylized low-poly game meshes, not final photogrammetry or AAA sculpted assets. High-resolution PBR texture maps, normal/roughness maps, authored LODs, richer set dressing and visual review on target Android devices remain future work.
+These are original stylized low-poly game meshes, not final photogrammetry or AAA sculpted assets. High-resolution baked PBR texture maps (including authored tangent-space normal maps and packed roughness/metallic/ambient-occlusion maps), artist-unwrapped atlases, authored LODs, richer set dressing and visual review on target Android devices remain future work.
 
 ## Art direction
 
