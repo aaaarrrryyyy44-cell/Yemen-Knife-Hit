@@ -1,52 +1,60 @@
 # Yemen Knife Hit
 
-An original portrait arcade game project built with **Godot 4**, using a Yemeni-inspired visual direction. This project is independent of Hashwa Store.
+An original portrait arcade game project built with **Godot 4**, using a Yemeni-inspired visual direction. This repository is independent of Hashwa Store.
 
-## Implemented in the current prototype
-- First real-time 3D gameplay scene (`Yemen3D.tscn`) with procedural target, knife meshes, cinematic lighting, and a Yemeni-inspired architectural backdrop.
-- 3D rotating target, animated knife flight, planted-knife placement, boss ring, impact bursts, and camera feedback.
-- Automated headless smoke test for scene loading, target creation, knife launch, pause, and resume.
-- Portrait 720×1280 game viewport and mobile-oriented GL Compatibility renderer.
-- Touch, mouse, and keyboard input.
-- Rotating target, thrown knives, collision detection, and retry flow.
-- Stage progression with alternating rotation direction, boss encounters, and increasing difficulty.
-- Pause/resume controls (top-right touch target or Escape on keyboard).
-- On-screen audio mute toggle and score-persisted progress.
-- Boss stages with four-hit durability, escalating movement pulse, and an additional clear bonus.
-- Four knife appearances with score-based unlock thresholds and tap-to-cycle selection.
-- Boss encounters every five stages with a four-hit health objective, visual armor rings, and pulsing movement.
-- Score and best-score persistence in Godot's `user://` storage.
-- Procedurally drawn backdrop, ornamental border, target, and knives.
+## Active game slice
 
-## Current visual and audio direction
+The active entry scene is `Yemen3D.tscn`, driven by `Yemen3D.gd`.
 
-The current art direction is a hybrid cinematic Yemeni identity with a stylized-high presentation:
-- The active main scene is now a procedural 3D slice. It uses primitive meshes and runtime materials; it is not yet a finished high-detail art asset set.
-- Warm/cool atmospheric light layers over the regional skyline.
-- Impact particles, short motion trails, and controlled screen shake.
-- A procedurally synthesized orchestral-inspired ambient loop generated at runtime (original synthesis; not a licensed orchestral recording).
+Implemented in the current 3D slice:
+- Procedural 3D rotating wooden-and-brass target with decorative studs.
+- Knife flight with eased motion, depth approach, and a matched bottom impact point.
+- Planted-knife placement and angular collision detection.
+- Boss stages every five stages, with four-hit durability and a visible armor ring.
+- Stage progression, alternating spin direction, increasing rotation speed, score, best-score persistence.
+- Impact particles, short camera shake, and target impact pulse.
+- Touch, mouse, Space/Enter, and Escape controls.
+- On-screen pause affordance with a top-right touch target.
+- Runtime-synthesized placeholder feedback tones cached after first use.
+- Procedural stepped Sana'a-inspired mud-brick facades with recessed windows and roof crenellations.
+- Portrait 720×1280 viewport and mobile-oriented GL Compatibility renderer.
 
-The audio layer now includes separate runtime-synthesized cues for knife throws, successful impacts, failed collisions, stage transitions, and stage clears, alongside the ambient music bed. These are original procedural sounds, not recorded orchestral assets. Dedicated Arabic typography/RTL verification, true 3D assets, production-quality recorded audio, and Android device profiling remain planned work.
+## Art direction
+
+The intended direction is a hybrid cinematic Yemeni identity with stylized-high presentation. References such as Ghost of Tsushima, Sekiro, Hades, and Fruit Ninja are used only for broad craft principles (composition, responsiveness, animation readability, and impact feedback); no game assets, characters, or branding are copied.
+
+Current geometry and materials are procedural placeholders designed to keep the project self-contained. The Sana'a-inspired skyline has additional facade detail, but it is not a finished authored environment. Dedicated 3D art, regional environments for Shibam/Socotra/Aden, Arabic typeface and verified RTL shaping, recorded orchestral music, polished menus, and a complete cosmetics/economy system are not yet implemented in this active 3D slice.
 
 ## Controls
-Tap/click/Space/Enter to throw, advance after a cleared stage, or retry after game over. Avoid striking knives already attached to the target.
+
+- Tap/click or press Space/Enter to start, throw, advance after a cleared stage, or retry.
+- Tap the top-right HUD area to pause/resume.
+- Press Escape to pause/resume.
+
+Avoid striking knives already attached to the target. Boss stages require four successful hits.
 
 ## Run in Godot
-1. Install a stable Godot 4.x release.
-2. Import this folder in the Godot Project Manager.
+
+1. Install Godot 4.8 stable (or a compatible Godot 4.x release).
+2. Import this folder in Godot Project Manager.
 3. Open `project.godot` and run the main scene.
 
-## Validation status
-GitHub Actions runs a Godot 4.8 headless import/parse check and a short headless main-scene launch on each push. These checks do not replace interactive testing, Android export, physical-device performance profiling, or release certification.
+## Automated validation
 
-## Remaining production work
-- Replace procedural placeholder geometry with authored, detailed 3D Yemeni assets and polished animation.
-- Correctly designed Arabic typeface, RTL layout and accessibility checks across phone aspect ratios.
-- Real device testing for sustained 60 FPS, thermal load, memory, battery use, and touch latency.
-- Android export presets, signing configuration, APK/AAB build and installation verification.
-- Dedicated Arabic font and RTL shaping validation on Android.
-- Audio, particle effects, impact feedback, polished menus, and additional environments.
-- More stage patterns, boss behaviours, unlockable knife skins, and settings.
-- Android export configuration, device profiling, and installable APK validation.
+GitHub Actions runs:
+- Godot headless project import/parse.
+- A short headless main-scene launch.
+- A gameplay smoke test covering scene setup, knife trajectory start, pause/resume, impact angle, planted-knife collision, and boss completion.
 
-This repository is an evolving prototype, not a final AAA release.
+Headless tests do not prove visual quality, touch feel, sustained 60 FPS, thermal behavior, memory use, or Android compatibility on a physical device.
+
+## Release readiness
+
+This repository is an evolving prototype, not a final AAA release or Play Store-ready build. Remaining production work includes:
+- Authored high-detail Yemeni 3D assets and complete regional environment transitions.
+- Full animation polish, additional boss patterns, and gameplay balancing.
+- Proper Arabic font integration, RTL shaping, and accessibility testing.
+- Production sound design and licensed/original orchestral music.
+- Settings, cosmetics, progression UX, and polished menu/game-over flows.
+- Android export presets, signing, APK/AAB generation, installation, and physical-device profiling.
+- Performance, battery, thermal, memory, and touch-latency testing on representative Android devices.
