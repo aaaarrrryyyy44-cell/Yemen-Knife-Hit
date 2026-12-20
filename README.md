@@ -53,6 +53,10 @@ The intended direction is a hybrid cinematic Yemeni identity with stylized-high 
 
 Current geometry and materials are procedural placeholders designed to keep the project self-contained. The Sana'a-inspired skyline has additional facade detail, but it is not a finished authored environment. Dedicated 3D art, regional environments for Shibam/Socotra/Aden, a bundled Arabic typeface and visual verification of glyph shaping/line breaking on target devices, recorded/live orchestral performances, polished menus, and a complete cosmetics/economy system are not yet implemented in this active 3D slice. The current soundtrack is original synthesis, not a recorded orchestra.
 
+## Android packaging milestone
+
+The repository includes an Android export preset for ARMv7 and ARM64 plus a GitHub Actions workflow that attempts a signed **debug APK** build using a temporary CI-only debug keystore. The resulting APK is a test build, not a Play Store release. Release signing must use a developer-owned private keystore that is never committed to the repository. A Play Store submission also requires a release AAB and device/store validation.
+
 ## Controls
 
 - Tap/click or press Space/Enter to start, throw, advance after a cleared stage, or retry.
