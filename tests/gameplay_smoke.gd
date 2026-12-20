@@ -129,6 +129,13 @@ func _run_smoke_test() -> void:
 	var procedural_shader := load("res://assets/shaders/yemeni_surface.gdshader") as Shader
 	if not _expect(procedural_shader != null, "Procedural PBR shader must load"):
 		return
+	if not _expect(game.pbr_texture_sets.size() == 3, "Clay, wood, and brass PBR texture sets must be generated"):
+		return
+	var clay_maps: Dictionary = game.pbr_texture_sets["clay"]
+	if not _expect((clay_maps["albedo"] as Texture2D).get_width() == 128, "Generated PBR maps must use the expected mobile texture resolution"):
+		return
+	if not _expect(clay_maps["normal"] is Texture2D and clay_maps["roughness"] is Texture2D, "Albedo, normal, and roughness maps must all be generated"):
+		return
 	var cinematic_world := game.get_node_or_null("CinematicWorldEnvironment") as WorldEnvironment
 	if not _expect(cinematic_world != null and cinematic_world.environment != null, "Cinematic world environment must be configured"):
 		return
@@ -181,12 +188,18 @@ func _run_smoke_test() -> void:
 	var target_inlay := game.target_root.get_node_or_null("YemeniCarvedFaceInlay") as MeshInstance3D
 	if not _expect(target_inlay != null, "Target must use the imported carved inlay asset"):
 		return
-	if not _expect(target_inlay.get_surface_override_material(0) is ShaderMaterial, "Carved target surfaces must use procedural PBR materials"):
+	var target_pbr := target_inlay.get_surface_override_material(0) as ShaderMaterial
+	if not _expect(target_pbr != null, "Carved target surfaces must use procedural PBR materials"):
+		return
+	if not _expect(target_pbr.get_shader_parameter("albedo_texture") is Texture2D and target_pbr.get_shader_parameter("normal_texture") is Texture2D and target_pbr.get_shader_parameter("roughness_texture") is Texture2D, "Target PBR material must bind all texture maps"):
 		return
 	var shibam_landmark := game.environment_sets[1].get_node_or_null("ShibamTowerNear") as MeshInstance3D
 	if not _expect(shibam_landmark != null, "Shibam landmark mesh must be instantiated"):
 		return
-	if not _expect(shibam_landmark.get_surface_override_material(0) is ShaderMaterial, "Yemeni environment surfaces must use procedural PBR materials"):
+	var landmark_pbr := shibam_landmark.get_surface_override_material(0) as ShaderMaterial
+	if not _expect(landmark_pbr != null, "Yemeni environment surfaces must use procedural PBR materials"):
+		return
+	if not _expect(landmark_pbr.get_shader_parameter("normal_texture") is Texture2D, "Environment PBR material must bind a normal map"):
 		return
 	if not _expect(game.mode == 0, "Game must start in READY state"):
 		return
