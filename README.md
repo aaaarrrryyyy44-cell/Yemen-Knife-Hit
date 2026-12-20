@@ -11,7 +11,7 @@ Implemented in the current 3D slice:
 - Imported multi-material Yemeni knife mesh with unlockable material palettes, eased flight, depth approach, and a matched bottom impact point.
 - Planted-knife placement and angular collision detection.
 - Boss stages every five stages, with four-hit durability and a visible armor ring.
-- Stage progression, alternating spin direction, increasing rotation speed, score, best-score persistence.
+- Stage progression, alternating spin direction, increasing rotation speed, score, best-score persistence, and deterministic transient-state cleanup on retry/stage transition.
 - Impact particles, short camera shake, and target impact pulse.
 - Touch, mouse, Space/Enter, and Escape controls.
 - On-screen pause affordance with a top-right touch target.
@@ -69,7 +69,7 @@ Avoid striking knives already attached to the target. Boss stages require four s
 GitHub Actions runs:
 - Godot headless project import/parse.
 - A short headless main-scene launch.
-- A gameplay smoke test covering OBJ import/material surfaces, actual use of the authored knife and target meshes, knife trajectory start, pause/resume, impact angle, planted-knife collision, boss completion, audio mute, haptic preference, and settings persistence.
+- A gameplay smoke test covering OBJ import/material surfaces, actual use of the authored knife and target meshes, knife trajectory start, pause/resume, impact angle, planted-knife collision, boss completion, audio mute, haptic preference, settings persistence, retry cleanup, normal stage transitions, and boss-stage initialization.
 
 Headless tests do not prove visual quality, touch feel, sustained 60 FPS, thermal behavior, memory use, or Android compatibility on a physical device.
 
