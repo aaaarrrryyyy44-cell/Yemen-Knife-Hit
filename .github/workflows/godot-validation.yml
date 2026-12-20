@@ -25,11 +25,25 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
           echo "/tmp/godot" >> "$GITHUB_PATH"
 
-      - name: Import and parse project
-        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Import and parse project (strict log check)
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" /tmp/godot-import.log; then
+            echo "Godot import/parse emitted errors."
+            exit 1
+          fi
 
-      - name: Run main scene headlessly
-        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 3
+      - name: Run main scene headlessly (strict log check)
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-main.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" /tmp/godot-main.log; then
+            echo "Godot main scene emitted errors."
+            exit 1
+          fi
 
       - name: Run 3D gameplay smoke test
         run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gameplay_smoke.gd
