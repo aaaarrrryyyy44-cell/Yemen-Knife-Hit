@@ -1,1 +1,31 @@
-# Yemen-Knife-Hit
+# Yemen Knife Hit
+
+An original portrait arcade game project built with **Godot 4**, using a Yemeni-inspired visual direction. This project is independent of Hashwa Store.
+
+## Implemented in the current prototype
+- Portrait 720×1280 game viewport and mobile-oriented GL Compatibility renderer.
+- Touch, mouse, and keyboard input.
+- Rotating target, thrown knives, collision detection, and retry flow.
+- Stage progression with alternating rotation direction and increasing difficulty.
+- Boss-marked stages every five levels.
+- Score and best-score persistence in Godot's `user://` storage.
+- Procedurally drawn backdrop, ornamental border, target, and knives.
+
+## Controls
+Tap/click/Space/Enter to throw, advance after a cleared stage, or retry after game over. Avoid striking knives already attached to the target.
+
+## Run in Godot
+1. Install a stable Godot 4.x release.
+2. Import this folder in the Godot Project Manager.
+3. Open `project.godot` and run the main scene.
+
+## Validation status
+The project has not yet been run in the Godot editor or on a physical Android device. The current editing environment does not contain the Godot executable. Therefore engine parsing, runtime behaviour, Android export, device performance, and error-free release are **not yet verified**.
+
+## Remaining production work
+- Dedicated Arabic font and RTL shaping validation on Android.
+- Audio, particle effects, impact feedback, polished menus, and additional environments.
+- More stage patterns, boss behaviours, unlockable knife skins, and settings.
+- Android export configuration, device profiling, and installable APK validation.
+
+This repository is an evolving prototype, not a final AAA release.
