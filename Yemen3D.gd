@@ -33,6 +33,7 @@ var subhud: Label
 var status_label: Label
 var camera: Camera3D
 var sfx_player: AudioStreamPlayer
+var boss_ring: MeshInstance3D
 
 func _ready() -> void:
 	_build_world()
@@ -116,12 +117,13 @@ func _throw_knife() -> void:
 
 func _resolve_impact() -> void:
 	knife_flying = false
-	var hit_angle := fposmod(PI * 0.5 - target_angle, TAU)
+	var hit_angle := fposmod(-PI * 0.5 - target_angle, TAU)
 	for angle in planted_angles:
 		if absf(wrapf(angle - hit_angle, -PI, PI)) < 0.24:
 			mode = Mode.FAILED
 			shake_strength = 0.32
 			impact_time = 0.42
+			_spawn_impact_burst(target_root.to_global(Vector3(0.0, -TARGET_RADIUS, 0.28)), Color("#ef8a5b"))
 			_play_tone(115.0, 0.28)
 			return
 	planted_angles.append(hit_angle)
@@ -130,6 +132,7 @@ func _resolve_impact() -> void:
 	best_score = maxi(best_score, score)
 	_save_progress()
 	impact_time = 0.42
+	_spawn_impact_burst(target_root.to_global(Vector3(0.0, -TARGET_RADIUS, 0.28)), Color("#f3cf8a"))
 	_play_tone(920.0, 0.12)
 	if stage % 5 == 0:
 		boss_health -= 1
@@ -154,6 +157,7 @@ func _next_stage() -> void:
 	spin_direction = -1.0 if stage % 2 == 0 else 1.0
 	spin_speed = minf(2.1, 0.72 + float(stage - 1) * 0.085)
 	target_root.rotation.z = 0.0
+	boss_ring.visible = stage % 5 == 0
 	mode = Mode.PLAYING
 	_save_progress()
 
@@ -170,6 +174,7 @@ func _restart() -> void:
 	spin_direction = 1.0
 	target_angle = 0.0
 	target_root.rotation.z = 0.0
+	boss_ring.visible = false
 	mode = Mode.READY
 
 func _update_planted_visuals() -> void:
@@ -177,8 +182,42 @@ func _update_planted_visuals() -> void:
 	knife.name = "PlantedKnife%02d" % planted_angles.size()
 	var a := planted_angles.back()
 	knife.position = Vector3(sin(a) * (TARGET_RADIUS + 0.04), cos(a) * (TARGET_RADIUS + 0.04), 0.12)
-	knife.rotation.z = -a
+	knife.rotation.z = PI - a
 	target_root.add_child(knife)
+
+func _spawn_impact_burst(world_position: Vector3, tint: Color) -> void:
+	var burst := GPUParticles3D.new()
+	burst.name = "ImpactBurst"
+	burst.amount = 18
+	burst.lifetime = 0.38
+	burst.one_shot = true
+	burst.explosiveness = 0.92
+	burst.local_coords = false
+	burst.position = world_position
+	var process_material := ParticleProcessMaterial.new()
+	process_material.direction = Vector3(0.0, 0.0, 1.0)
+	process_material.spread = 180.0
+	process_material.initial_velocity_min = 1.0
+	process_material.initial_velocity_max = 3.2
+	process_material.gravity = Vector3(0.0, -2.0, 0.0)
+	process_material.scale_min = 0.025
+	process_material.scale_max = 0.065
+	process_material.color = tint
+	burst.process_material = process_material
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.045
+	spark_mesh.height = 0.09
+	var spark_material := StandardMaterial3D.new()
+	spark_material.albedo_color = tint
+	spark_material.emission_enabled = true
+	spark_material.emission = tint
+	spark_material.emission_energy_multiplier = 1.6
+	spark_mesh.material = spark_material
+	burst.draw_pass_1 = spark_mesh
+	add_child(burst)
+	burst.emitting = true
+	var cleanup := get_tree().create_timer(0.8)
+	cleanup.timeout.connect(burst.queue_free)
 
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
@@ -239,6 +278,15 @@ func _build_world() -> void:
 	fill.omni_range = 8.0
 	add_child(fill)
 
+	# Low-cost warm practical lights frame the arena.
+	for lantern_x in [-3.0, 3.0]:
+		var lantern := OmniLight3D.new()
+		lantern.position = Vector3(lantern_x, 1.0, -0.2)
+		lantern.light_color = Color("#f2b66d")
+		lantern.light_energy = 0.32
+		lantern.omni_range = 3.2
+		add_child(lantern)
+
 func _build_target() -> void:
 	target_root = Node3D.new()
 	target_root.name = "RotatingTarget"
@@ -263,8 +311,18 @@ func _build_target() -> void:
 		stud.material_override = _material(Color("#f2d18f"), 0.65, 0.28)
 		target_root.add_child(stud)
 
-	if stage % 5 == 0:
-		_add_cylinder(target_root, TARGET_RADIUS + 0.28, 0.035, Color("#d99a52"), Vector3(0, 0, 0.32), false)
+	boss_ring = MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = TARGET_RADIUS + 0.22
+	ring_mesh.outer_radius = TARGET_RADIUS + 0.29
+	ring_mesh.rings = 8
+	ring_mesh.ring_segments = 64
+	boss_ring.mesh = ring_mesh
+	boss_ring.rotation_degrees.x = 90.0
+	boss_ring.position.z = 0.34
+	boss_ring.material_override = _material(Color("#e5a65c"), 0.72, 0.24)
+	boss_ring.visible = false
+	target_root.add_child(boss_ring)
 
 func _add_cylinder(parent: Node3D, radius: float, height: float, color: Color, pos: Vector3, bevel: bool) -> void:
 	var item := MeshInstance3D.new()
