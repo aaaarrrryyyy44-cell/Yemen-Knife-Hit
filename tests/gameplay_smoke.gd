@@ -17,6 +17,9 @@ func _expect(condition: bool, message: String) -> bool:
 	return true
 
 func _run_smoke_test() -> void:
+	var game_script := load("res://Yemen3D.gd") as GDScript
+	if not _expect(game_script != null, "Yemen3D.gd must parse without script errors"):
+		return
 	var packed := load("res://Yemen3D.tscn") as PackedScene
 	if not _expect(packed != null, "Main 3D scene must load"):
 		return
