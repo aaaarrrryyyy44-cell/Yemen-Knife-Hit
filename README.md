@@ -38,7 +38,7 @@ Four original multi-material OBJ environment meshes now live in `assets/models/`
 - `socotra_dragon_tree.obj`: a stylized Dracaena cinnabari silhouette with trunk, branching crown, radial leaf clusters and exposed roots.
 - `aden_coastal_beacon.obj`: a coastal beacon with alternating sea-blue/limestone bands, slit windows, lantern room, gallery rails and a basalt plinth.
 
-Each mesh has its own MTL material library. The game switches the visible environment chapter every five stages: Sana'a (1–5), Shibam (6–10), Socotra (11–15), then Aden (16–20), repeating thereafter. The smoke test checks that all four assets import with multiple material surfaces and that all four chapter switches work.
+Each mesh has its own MTL material library. The game switches the visible environment chapter every five stages: Sana'a (1–5), Shibam (6–10), Socotra (11–15), then Aden (16–20), repeating thereafter. The smoke test checks that all four assets import with multiple material surfaces, contain no zero-area triangles, and that all four chapter switches work. The knife mesh was additionally cleaned of 80 degenerate pole triangles before acceptance.
 
 These are original stylized low-poly game meshes, not final photogrammetry or AAA sculpted assets. High-resolution PBR texture maps, normal/roughness maps, authored LODs, richer set dressing and visual review on target Android devices remain future work.
 
