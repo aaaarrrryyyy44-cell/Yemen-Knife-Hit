@@ -100,8 +100,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.position.x >= 610.0 and event.position.y <= 170.0:
 			_toggle_pause()
-		elif event.position.x <= 110.0 and event.position.y <= 170.0:
+		elif event.position.x <= 78.0 and event.position.y <= 170.0:
 			_toggle_audio()
+		elif event.position.x <= 158.0 and event.position.y <= 170.0:
+			_toggle_vibration()
 		elif event.position.x <= 190.0 and event.position.y >= 1110.0:
 			_cycle_skin()
 		else:
