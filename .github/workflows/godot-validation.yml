@@ -26,7 +26,7 @@ jobs:
           echo "/tmp/godot" >> "$GITHUB_PATH"
 
       - name: Import and parse project
-        run: godot --headless --editor --path . --quit
+        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
 
       - name: Run main scene headlessly
-        run: godot --headless --path . --quit-after 3
+        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 3
