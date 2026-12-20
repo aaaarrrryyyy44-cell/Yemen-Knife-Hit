@@ -562,6 +562,9 @@ func _build_pbr_texture_sets() -> void:
 					1.0
 				).normalized()
 				normal_image.set_pixel(x, y, Color(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, normal.z * 0.5 + 0.5, 1.0))
+		albedo_image.generate_mipmaps()
+		normal_image.generate_mipmaps()
+		roughness_image.generate_mipmaps()
 		pbr_texture_sets[material_name] = {
 			"albedo": ImageTexture.create_from_image(albedo_image),
 			"normal": ImageTexture.create_from_image(normal_image),
