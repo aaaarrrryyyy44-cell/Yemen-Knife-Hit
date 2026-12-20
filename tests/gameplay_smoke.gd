@@ -191,8 +191,35 @@ func _run_smoke_test() -> void:
 	if not _expect(not persisted_game.vibration_enabled, "Haptic feedback setting must persist across game instances"):
 		return
 
+	# Retry must clear all transient flight and impact state.
+	game.knife_flying = true
+	game.knife_node = game.call("_make_knife")
+	game.add_child(game.knife_node)
+	game.flight_time = 0.17
+	game.impact_time = 0.31
+	game.shake_strength = 0.2
+	game.target_root.scale = Vector3.ONE * 1.05
+	game.call("_restart")
+	if not _expect(game.mode == 0 and game.stage == 1, "Retry must restore the initial ready state"):
+		return
+	if not _expect(not game.knife_flying and game.knife_node == null, "Retry must clear the active flying knife"):
+		return
+	if not _expect(is_zero_approx(game.flight_time) and is_zero_approx(game.impact_time) and is_zero_approx(game.shake_strength), "Retry must clear transient animation and camera effects"):
+		return
+	if not _expect(game.target_root.scale.is_equal_approx(Vector3.ONE), "Retry must restore target scale"):
+		return
+	game.call("_next_stage")
+	if not _expect(game.stage == 2 and game.knives_left == 8 and game.boss_health == 0, "Normal stage transition must reset round resources"):
+		return
+	if not _expect(game.spin_direction == -1.0, "Stage transition must alternate target direction"):
+		return
+	game.stage = 4
+	game.call("_next_stage")
+	if not _expect(game.stage == 5 and game.boss_health == 4 and game.boss_ring.visible, "Boss stage transition must initialize boss health and armor ring"):
+		return
+
 	game.queue_free()
 	boss_game.queue_free()
 	persisted_game.queue_free()
-	print("Yemen3D smoke test passed: scene, knife flight setup, pause/resume, impact angle, collision, boss clear, skin unlock, audio/haptic settings, HUD controls, and progress persistence.")
+	print("Yemen3D smoke test passed: scene, knife flight setup, pause/resume, impact angle, collision, boss clear, skin unlock, audio/haptic settings, HUD controls, retry cleanup, stage transitions, boss initialization, and progress persistence.")
 	quit(0)
