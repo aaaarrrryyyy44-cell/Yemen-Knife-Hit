@@ -208,7 +208,8 @@ func _update_impact_particles(delta: float) -> void:
 		var velocity: Vector2 = particle["velocity"]
 		velocity.y += 420.0 * delta
 		particle["velocity"] = velocity
-		particle["position"] = (particle["position"] as Vector2) + velocity * delta
+		var particle_position: Vector2 = particle["position"]
+		particle["position"] = particle_position + velocity * delta
 		particle["life"] = life
 		impact_particles[index] = particle
 
@@ -220,7 +221,8 @@ func _draw_impact_particles() -> void:
 		var position: Vector2 = particle["position"]
 		var size := float(particle["size"]) * (0.55 + life_ratio * 0.65)
 		draw_circle(position, size, color)
-		draw_line(position, position - (particle["velocity"] as Vector2).normalized() * size * 3.2, Color(color, color.a * 0.55), maxf(1.0, size * 0.55))
+		var velocity: Vector2 = particle["velocity"]
+		draw_line(position, position - velocity.normalized() * size * 3.2, Color(color, color.a * 0.55), maxf(1.0, size * 0.55))
 
 func _setup_orchestral_ambience() -> void:
 	# Procedural orchestral-inspired ambient bed; no external copyrighted recording.
@@ -328,7 +330,7 @@ func _draw_target() -> void:
 	draw_circle(CENTER, 17, Color("#71412f"))
 	draw_circle(CENTER, 7, Color("#f6d89c"))
 	if impact_flash > 0.0:
-		draw_circle(CENTER, target_radius + 35.0 + (1.0 - impact_flash) * 34.0, Color(1.0, 0.78, 0.43, impact_flash * 0.22), false, 5.0)
+		draw_arc(CENTER, target_radius + 35.0 + (1.0 - impact_flash) * 34.0, 0.0, TAU, 64, Color(1.0, 0.78, 0.43, impact_flash * 0.22), 5.0, true)
 	if stage % 5 == 0:
 		draw_arc(CENTER, target_radius + 29, 0.0, TAU, 72, Color("#e9a65f", 0.8), 4.0, true)
 		_draw_boss_crown()
