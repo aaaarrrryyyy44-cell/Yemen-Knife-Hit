@@ -204,8 +204,8 @@ func _draw_target() -> void:
 		var half_width := sqrt(maxf(0.0, pow(target_radius - 25.0, 2.0) - pow(gy, 2.0)))
 		draw_line(CENTER + Vector2(-half_width, gy), CENTER + Vector2(half_width, gy), Color("#542f28", 0.16), 2.0)
 	for stud in range(12):
-		var a := TAU * float(stud) / 12.0
-		var p := CENTER + Vector2.from_angle(a) * (target_radius + 14.0)
+		var stud_angle := TAU * float(stud) / 12.0
+		var p := CENTER + Vector2.from_angle(stud_angle) * (target_radius + 14.0)
 		draw_circle(p, 3.5, Color("#f1d18d"))
 		draw_circle(p, 1.4, Color("#8d633d"))
 	for i in range(16):
