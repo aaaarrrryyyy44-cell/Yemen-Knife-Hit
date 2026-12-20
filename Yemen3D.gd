@@ -150,7 +150,7 @@ func _toggle_audio() -> void:
 
 func _toggle_vibration() -> void:
 	vibration_enabled = not vibration_enabled
-	if not vibration_enabled:
+	if not vibration_enabled and OS.has_feature("mobile"):
 		Input.vibrate_handheld(0)
 	_save_progress()
 	_update_hud()
