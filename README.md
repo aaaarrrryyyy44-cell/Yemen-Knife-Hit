@@ -53,6 +53,7 @@ Current geometry and materials are procedural placeholders designed to keep the 
 - Tap/click or press Space/Enter to start, throw, advance after a cleared stage, or retry.
 - Tap the top-right HUD area to pause/resume.
 - Tap the top-left music icon or press M to mute/unmute sound effects; the setting is saved between sessions.
+- Tap the vibration icon beside the music control or press V to enable/disable mobile haptic feedback; the setting is saved between sessions.
 - Press Escape to pause/resume.
 
 Avoid striking knives already attached to the target. Boss stages require four successful hits.
@@ -68,7 +69,7 @@ Avoid striking knives already attached to the target. Boss stages require four s
 GitHub Actions runs:
 - Godot headless project import/parse.
 - A short headless main-scene launch.
-- A gameplay smoke test covering OBJ import/material surfaces, actual use of the authored knife and target meshes, knife trajectory start, pause/resume, impact angle, planted-knife collision, and boss completion.
+- A gameplay smoke test covering OBJ import/material surfaces, actual use of the authored knife and target meshes, knife trajectory start, pause/resume, impact angle, planted-knife collision, boss completion, audio mute, haptic preference, and settings persistence.
 
 Headless tests do not prove visual quality, touch feel, sustained 60 FPS, thermal behavior, memory use, or Android compatibility on a physical device.
 
