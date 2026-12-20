@@ -579,7 +579,15 @@ func _make_procedural_surface_material(color: Color, detail_scale: float, roughn
 	material.set_shader_parameter("base_color", color)
 	material.set_shader_parameter("detail_scale", detail_scale)
 	material.set_shader_parameter("surface_roughness", roughness)
-	material.set_shader_parameter("surface_metallic", metallic)
+	var tuned_metallic := metallic
+	match texture_set:
+		"wood":
+			tuned_metallic = minf(metallic, 0.08)
+		"clay":
+			tuned_metallic = 0.0
+		"brass":
+			tuned_metallic = maxf(metallic, 0.82)
+	material.set_shader_parameter("surface_metallic", tuned_metallic)
 	material.set_shader_parameter("grain_amount", grain_amount)
 	material.set_shader_parameter("detail_strength", 0.12)
 	material.set_shader_parameter("albedo_texture", textures["albedo"])
