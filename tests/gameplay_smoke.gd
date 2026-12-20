@@ -136,6 +136,11 @@ func _run_smoke_test() -> void:
 		return
 	if not _expect(clay_maps["normal"] is Texture2D and clay_maps["roughness"] is Texture2D, "Albedo, normal, and roughness maps must all be generated"):
 		return
+	var music_stream := game.call("_build_orchestral_music") as AudioStreamWAV
+	if not _expect(music_stream != null and music_stream.mix_rate == 22050, "Original orchestral cue must be synthesized at 22.05 kHz"):
+		return
+	if not _expect(music_stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and music_stream.loop_end >= 176000, "Orchestral cue must provide a seamless eight-second loop"):
+		return
 	var cinematic_world := game.get_node_or_null("CinematicWorldEnvironment") as WorldEnvironment
 	if not _expect(cinematic_world != null and cinematic_world.environment != null, "Cinematic world environment must be configured"):
 		return
