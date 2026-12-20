@@ -7,8 +7,8 @@ An original portrait arcade game project built with **Godot 4**, using a Yemeni-
 The active entry scene is `Yemen3D.tscn`, driven by `Yemen3D.gd`.
 
 Implemented in the current 3D slice:
-- Procedural 3D rotating wooden-and-brass target with decorative studs.
-- Knife flight with eased motion, depth approach, and a matched bottom impact point.
+- 3D rotating wooden-and-brass target with decorative studs and an imported carved Yemeni geometric face inlay.
+- Imported multi-material Yemeni knife mesh with unlockable material palettes, eased flight, depth approach, and a matched bottom impact point.
 - Planted-knife placement and angular collision detection.
 - Boss stages every five stages, with four-hit durability and a visible armor ring.
 - Stage progression, alternating spin direction, increasing rotation speed, score, best-score persistence.
@@ -20,6 +20,15 @@ Implemented in the current 3D slice:
 - Runtime-synthesized placeholder feedback tones cached after first use.
 - Procedural stepped Sana'a-inspired mud-brick facades with recessed windows and roof crenellations.
 - Portrait 720×1280 viewport and mobile-oriented GL Compatibility renderer.
+
+## Asset milestone 1 — Yemeni hero meshes
+
+The project now includes original, editable Wavefront OBJ mesh sources under `assets/models/`:
+- `yemeni_knife.obj` + `yemeni_knife.mtl`: a jambiya-inspired arcade knife with a tapered blade, separate engraved fuller, cross-guard, wrapped grip, metal collars, pommel and gem accents. The six material groups allow blade, grip and gem palette changes for unlocked skins.
+- `yemeni_target_inlay.obj` + `yemeni_target.mtl`: a carved target-face inlay with layered wood, dark recesses, concentric brass rings and an eight-point geometric motif.
+- Both assets are loaded by the active 3D game. The old procedural knife remains as a fallback if an asset fails to import.
+
+These are custom-built low-poly game meshes with material regions, not finished AAA sculpted assets: they do not yet include authored UV texture sets, normal/roughness maps, LOD variants, or artist-reviewed Blender source files. This milestone is accepted only after Godot import and gameplay smoke tests pass.
 
 ## Art direction
 
@@ -46,7 +55,7 @@ Avoid striking knives already attached to the target. Boss stages require four s
 GitHub Actions runs:
 - Godot headless project import/parse.
 - A short headless main-scene launch.
-- A gameplay smoke test covering scene setup, knife trajectory start, pause/resume, impact angle, planted-knife collision, and boss completion.
+- A gameplay smoke test covering OBJ import/material surfaces, actual use of the authored knife and target meshes, knife trajectory start, pause/resume, impact angle, planted-knife collision, and boss completion.
 
 Headless tests do not prove visual quality, touch feel, sustained 60 FPS, thermal behavior, memory use, or Android compatibility on a physical device.
 
