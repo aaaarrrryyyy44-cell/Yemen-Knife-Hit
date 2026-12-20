@@ -618,8 +618,8 @@ func _build_hud() -> void:
 	panel.size = Vector2(680, 150)
 	layer.add_child(panel)
 	hud = Label.new()
-	hud.position = Vector2(96, 34)
-	hud.size = Vector2(530, 55)
+	hud.position = Vector2(150, 34)
+	hud.size = Vector2(470, 55)
 	hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud.add_theme_font_size_override("font_size", 27)
 	hud.add_theme_color_override("font_color", Color("#f0cd8b"))
