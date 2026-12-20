@@ -1,6 +1,6 @@
 extends Node3D
 ## Yemen Knife Hit — first real-time 3D gameplay slice.
-## Procedural meshes keep this prototype asset-free and mobile-friendly.
+## Authored OBJ hero meshes are imported with lightweight procedural fallbacks.
 
 const TARGET_RADIUS := 1.18
 const KNIFE_START_Z := 5.0
@@ -383,6 +383,15 @@ func _build_target() -> void:
 	_add_cylinder(target_root, 0.24, 0.27, Color("#e0b66d"), Vector3(0, 0, 0.30), true)
 	_add_cylinder(target_root, 0.12, 0.28, Color("#62392d"), Vector3(0, 0, 0.34), true)
 
+	# Imported low-poly carved inlay: separate mesh asset with wood, dark and brass material groups.
+	var inlay_mesh := load("res://assets/models/yemeni_target_inlay.obj") as Mesh
+	if inlay_mesh != null:
+		var inlay := MeshInstance3D.new()
+		inlay.name = "YemeniCarvedFaceInlay"
+		inlay.mesh = inlay_mesh
+		inlay.position.z = 0.315
+		target_root.add_child(inlay)
+
 	for i in range(12):
 		var angle := TAU * float(i) / 12.0
 		var stud := MeshInstance3D.new()
@@ -423,6 +432,15 @@ func _add_cylinder(parent: Node3D, radius: float, height: float, color: Color, p
 
 func _make_knife() -> Node3D:
 	var root := Node3D.new()
+	# Prefer the authored multi-material OBJ asset; keep the old primitive model as a safe fallback.
+	var imported_mesh := load("res://assets/models/yemeni_knife.obj") as Mesh
+	if imported_mesh != null:
+		var authored_knife := MeshInstance3D.new()
+		authored_knife.name = "YemeniKnifeAsset"
+		authored_knife.mesh = imported_mesh
+		root.add_child(authored_knife)
+		return root
+
 	var blade := MeshInstance3D.new()
 	var blade_mesh := BoxMesh.new()
 	blade_mesh.size = Vector3(0.13, 0.82, 0.075)
