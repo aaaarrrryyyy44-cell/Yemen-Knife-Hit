@@ -278,16 +278,7 @@ func _build_world() -> void:
 	ground.material_override = _material(Color("#263b3c"), 0.0, 0.9)
 	add_child(ground)
 
-	# Simplified stepped Sana'a skyline as low-cost 3D silhouettes.
-	for side in [-1.0, 1.0]:
-		for i in range(4):
-			var building := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = Vector3(0.72, 1.5 + float((i * 3) % 4) * 0.32, 0.55)
-			building.mesh = box
-			building.position = Vector3(side * (2.0 + float(i) * 0.72), -1.75, -1.3 - float(i % 2) * 0.6)
-			building.material_override = _material(Color("#8a5943").darkened(float(i) * 0.08), 0.0, 0.95)
-			add_child(building)
+	_build_sanaa_facades()
 
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-3.2, 2.0, 3.0)
@@ -304,6 +295,53 @@ func _build_world() -> void:
 		lantern.light_energy = 0.32
 		lantern.omni_range = 3.2
 		add_child(lantern)
+
+func _build_sanaa_facades() -> void:
+	# Stepped mud-brick towers with recessed blue windows and pale roof crenellations.
+	for side in [-1.0, 1.0]:
+		for i in range(4):
+			var height := 1.55 + float((i * 3) % 4) * 0.34
+			var x := side * (2.0 + float(i) * 0.72)
+			var z := -1.3 - float(i % 2) * 0.6
+			var facade := MeshInstance3D.new()
+			var body := BoxMesh.new()
+			body.size = Vector3(0.72, height, 0.55)
+			facade.mesh = body
+			facade.position = Vector3(x, -1.75 + height * 0.5, z)
+			facade.material_override = _material(Color("#8a5943").darkened(float(i) * 0.07), 0.0, 0.94)
+			add_child(facade)
+			for floor_index in range(2):
+				var window_y := -1.75 + 0.42 + float(floor_index) * 0.48
+				for window_side in [-1.0, 1.0]:
+					var frame := MeshInstance3D.new()
+					var frame_mesh := BoxMesh.new()
+					frame_mesh.size = Vector3(0.16, 0.23, 0.045)
+					frame.mesh = frame_mesh
+					frame.position = Vector3(x + window_side * 0.19, window_y, z + 0.298)
+					frame.material_override = _material(Color("#d6b27b"), 0.12, 0.72)
+					add_child(frame)
+					var inset := MeshInstance3D.new()
+					var inset_mesh := BoxMesh.new()
+					inset_mesh.size = Vector3(0.105, 0.17, 0.018)
+					inset.mesh = inset_mesh
+					inset.position = Vector3(x + window_side * 0.19, window_y, z + 0.326)
+					inset.material_override = _material(Color("#263b45"), 0.18, 0.38)
+					add_child(inset)
+			var roof_band := MeshInstance3D.new()
+			var band_mesh := BoxMesh.new()
+			band_mesh.size = Vector3(0.78, 0.10, 0.60)
+			roof_band.mesh = band_mesh
+			roof_band.position = Vector3(x, -1.75 + height + 0.04, z)
+			roof_band.material_override = _material(Color("#d0a878"), 0.08, 0.82)
+			add_child(roof_band)
+			for crenel_index in range(3):
+				var crenel := MeshInstance3D.new()
+				var crenel_mesh := BoxMesh.new()
+				crenel_mesh.size = Vector3(0.13, 0.16, 0.15)
+				crenel.mesh = crenel_mesh
+				crenel.position = Vector3(x - 0.24 + float(crenel_index) * 0.24, -1.75 + height + 0.16, z)
+				crenel.material_override = _material(Color("#c99d70"), 0.0, 0.9)
+				add_child(crenel)
 
 func _build_target() -> void:
 	target_root = Node3D.new()
