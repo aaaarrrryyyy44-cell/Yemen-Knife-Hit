@@ -126,6 +126,21 @@ func _run_smoke_test() -> void:
 	var game := packed.instantiate()
 	root.add_child(game)
 	await process_frame
+	var cinematic_world := game.get_node_or_null("CinematicWorldEnvironment") as WorldEnvironment
+	if not _expect(cinematic_world != null and cinematic_world.environment != null, "Cinematic world environment must be configured"):
+		return
+	if not _expect(cinematic_world.environment.fog_enabled, "Atmospheric depth fog must be enabled"):
+		return
+	if not _expect(cinematic_world.environment.tonemap_mode == Environment.TONE_MAPPER_FILMIC, "Cinematic filmic tonemapping must remain enabled"):
+		return
+	var key_light := game.get_node_or_null("WarmKeyLight") as DirectionalLight3D
+	if not _expect(key_light != null and key_light.shadow_enabled, "Warm key light must provide dynamic shadows"):
+		return
+	var timber_material := game.call("_material", Color("#8a5943"), 0.0, 0.62) as StandardMaterial3D
+	if not _expect(timber_material != null and timber_material.clearcoat_enabled, "Non-metallic materials must receive a restrained varnish response"):
+		return
+	if not _expect(is_equal_approx(timber_material.roughness, 0.62), "Material roughness must be preserved within valid bounds"):
+		return
 	var authored_knife := game.call("_make_knife") as Node3D
 	if not _expect(authored_knife != null, "Knife factory must return a 3D node"):
 		return
