@@ -194,5 +194,5 @@ func _run_smoke_test() -> void:
 	game.queue_free()
 	boss_game.queue_free()
 	persisted_game.queue_free()
-	print("Yemen3D smoke test passed: scene, knife flight setup, pause/resume, impact angle, collision, boss clear, skin unlock and progress persistence.")
+	print("Yemen3D smoke test passed: scene, knife flight setup, pause/resume, impact angle, collision, boss clear, skin unlock, audio/haptic settings, HUD controls, and progress persistence.")
 	quit(0)
