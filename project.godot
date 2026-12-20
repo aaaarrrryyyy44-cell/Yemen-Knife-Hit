@@ -3,6 +3,7 @@ config_version=5
 
 [application]
 config/name="Yemen Knife Hit"
+run/max_fps=60
 config/icon="res://icon.svg"
 config/description="A portrait arcade knife-throwing game inspired by Yemeni visual heritage."
 run/main_scene="res://Main.tscn"
