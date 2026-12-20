@@ -171,6 +171,9 @@ func _run_smoke_test() -> void:
 	boss_game.call("_toggle_audio")
 	if not _expect(boss_game.audio_muted, "Audio mute control must toggle the muted state"):
 		return
+	boss_game.call("_toggle_vibration")
+	if not _expect(not boss_game.vibration_enabled, "Haptic feedback control must toggle the vibration state"):
+		return
 
 	var persisted_game := packed.instantiate()
 	root.add_child(persisted_game)
@@ -180,6 +183,8 @@ func _run_smoke_test() -> void:
 	if not _expect(persisted_game.skin_index == 1, "Selected knife skin must persist across game instances"):
 		return
 	if not _expect(persisted_game.audio_muted, "Audio mute setting must persist across game instances"):
+		return
+	if not _expect(not persisted_game.vibration_enabled, "Haptic feedback setting must persist across game instances"):
 		return
 
 	game.queue_free()
