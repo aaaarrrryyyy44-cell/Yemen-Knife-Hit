@@ -776,6 +776,7 @@ func _build_hud() -> void:
 	hud.position = Vector2(150, 34)
 	hud.size = Vector2(470, 55)
 	hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud.text_direction = Control.TEXT_DIRECTION_RTL
 	hud.add_theme_font_size_override("font_size", 27)
 	hud.add_theme_color_override("font_color", Color("#f0cd8b"))
 	layer.add_child(hud)
@@ -783,6 +784,7 @@ func _build_hud() -> void:
 	subhud.position = Vector2(38, 88)
 	subhud.size = Vector2(640, 42)
 	subhud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subhud.text_direction = Control.TEXT_DIRECTION_RTL
 	subhud.add_theme_font_size_override("font_size", 20)
 	subhud.add_theme_color_override("font_color", Color("#fff0cf"))
 	layer.add_child(subhud)
@@ -791,6 +793,7 @@ func _build_hud() -> void:
 	status_label.size = Vector2(640, 170)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_label.text_direction = Control.TEXT_DIRECTION_RTL
 	status_label.add_theme_font_size_override("font_size", 28)
 	status_label.add_theme_color_override("font_color", Color("#ffe1a8"))
 	layer.add_child(status_label)
@@ -822,7 +825,8 @@ func _build_hud() -> void:
 	skin_label = Label.new()
 	skin_label.position = Vector2(28, 1160)
 	skin_label.size = Vector2(220, 82)
-	skin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	skin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skin_label.text_direction = Control.TEXT_DIRECTION_RTL
 	skin_label.add_theme_font_size_override("font_size", 18)
 	skin_label.add_theme_color_override("font_color", Color("#f0cd8b"))
 	layer.add_child(skin_label)
