@@ -38,6 +38,8 @@ var sfx_player: AudioStreamPlayer
 var sfx_cache: Dictionary = {}
 var boss_ring: MeshInstance3D
 var pause_label: Label
+var skin_label: Label
+var skin_index := 0
 
 func _ready() -> void:
 	_build_world()
@@ -83,6 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		if event.position.x >= 610.0 and event.position.y <= 170.0:
 			_toggle_pause()
+		elif event.position.x <= 190.0 and event.position.y >= 1110.0:
+			_cycle_skin()
 		else:
 			_primary_action()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -116,6 +120,21 @@ func _toggle_pause() -> void:
 		mode = Mode.PAUSED
 	elif mode == Mode.PAUSED:
 		mode = Mode.PLAYING
+
+func _unlocked_skin_count() -> int:
+	if best_score >= 600:
+		return 4
+	if best_score >= 300:
+		return 3
+	if best_score >= 100:
+		return 2
+	return 1
+
+func _cycle_skin() -> void:
+	var unlocked := _unlocked_skin_count()
+	skin_index = (skin_index + 1) % unlocked
+	_save_progress()
+	_update_hud()
 
 func _throw_knife() -> void:
 	if knife_flying or mode != Mode.PLAYING:
@@ -403,14 +422,34 @@ func _make_knife() -> Node3D:
 	blade_mesh.size = Vector3(0.13, 0.82, 0.075)
 	blade.mesh = blade_mesh
 	blade.position.y = 0.22
-	blade.material_override = _material(Color("#dce5e5"), 0.82, 0.2)
+	var blade_color := Color("#dce5e5")
+	var tip_color := Color("#f1e5c8")
+	var handle_color := Color("#70402f")
+	var pommel_color := Color("#d7ad67")
+	match skin_index:
+		1:
+			blade_color = Color("#9de4df")
+			tip_color = Color("#d8fff0")
+			handle_color = Color("#245d5a")
+			pommel_color = Color("#e6c27d")
+		2:
+			blade_color = Color("#f0a1a1")
+			tip_color = Color("#ffe0c8")
+			handle_color = Color("#6c2937")
+			pommel_color = Color("#f1c47c")
+		3:
+			blade_color = Color("#b9df9e")
+			tip_color = Color("#f0f4c2")
+			handle_color = Color("#31563b")
+			pommel_color = Color("#d8bd72")
+	blade.material_override = _material(blade_color, 0.82, 0.2)
 	root.add_child(blade)
 	var tip := MeshInstance3D.new()
 	var tip_mesh := PrismMesh.new()
 	tip_mesh.size = Vector3(0.13, 0.22, 0.075)
 	tip.mesh = tip_mesh
 	tip.position.y = 0.70
-	tip.material_override = _material(Color("#f1e5c8"), 0.75, 0.25)
+	tip.material_override = _material(tip_color, 0.75, 0.25)
 	root.add_child(tip)
 	var handle := MeshInstance3D.new()
 	var handle_mesh := CylinderMesh.new()
@@ -419,7 +458,7 @@ func _make_knife() -> Node3D:
 	handle_mesh.height = 0.48
 	handle.mesh = handle_mesh
 	handle.position.y = -0.40
-	handle.material_override = _material(Color("#70402f"), 0.18, 0.7)
+	handle.material_override = _material(handle_color, 0.18, 0.7)
 	root.add_child(handle)
 	var pommel := MeshInstance3D.new()
 	var pommel_mesh := SphereMesh.new()
@@ -427,7 +466,7 @@ func _make_knife() -> Node3D:
 	pommel_mesh.height = 0.12
 	pommel.mesh = pommel_mesh
 	pommel.position.y = -0.66
-	pommel.material_override = _material(Color("#d7ad67"), 0.72, 0.28)
+	pommel.material_override = _material(pommel_color, 0.72, 0.28)
 	root.add_child(pommel)
 	return root
 
@@ -477,12 +516,21 @@ func _build_hud() -> void:
 	pause_label.add_theme_font_size_override("font_size", 30)
 	pause_label.add_theme_color_override("font_color", Color("#f0cd8b"))
 	layer.add_child(pause_label)
+	skin_label = Label.new()
+	skin_label.position = Vector2(28, 1160)
+	skin_label.size = Vector2(220, 82)
+	skin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	skin_label.add_theme_font_size_override("font_size", 18)
+	skin_label.add_theme_color_override("font_color", Color("#f0cd8b"))
+	layer.add_child(skin_label)
 
 func _update_hud() -> void:
 	if hud == null:
 		return
 	if pause_label != null:
 		pause_label.text = "▶" if mode == Mode.PAUSED else "Ⅱ"
+	if skin_label != null:
+		skin_label.text = "المظهر %d/%d\nالمس للتبديل" % [skin_index + 1, _unlocked_skin_count()]
 	hud.text = "نَصْلُ اليَمَن  •  المرحلة %d" % stage
 	subhud.text = "النقاط %d     الأفضل %d     الأنصال %d" % [score, best_score, knives_left]
 	if stage % 5 == 0 and boss_health > 0:
@@ -526,8 +574,11 @@ func _load_progress() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://yemen_knife_progress.cfg") == OK:
 		best_score = int(cfg.get_value("progress", "best_score", 0))
+		skin_index = int(cfg.get_value("progress", "skin_index", 0))
+	skin_index = clampi(skin_index, 0, _unlocked_skin_count() - 1)
 
 func _save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "best_score", best_score)
+	cfg.set_value("progress", "skin_index", skin_index)
 	cfg.save("user://yemen_knife_progress.cfg")
