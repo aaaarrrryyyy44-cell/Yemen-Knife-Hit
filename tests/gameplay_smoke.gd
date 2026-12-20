@@ -38,6 +38,22 @@ func _mesh_has_no_degenerate_triangles(mesh: Mesh) -> bool:
 					return false
 	return true
 
+func _mesh_has_valid_uvs(mesh: Mesh) -> bool:
+	if mesh.get_surface_count() == 0:
+		return false
+	for surface_index in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		if uvs.size() != vertices.size() or uvs.is_empty():
+			return false
+		for uv in uvs:
+			if not is_finite(uv.x) or not is_finite(uv.y):
+				return false
+			if uv.x < 0.0 or uv.x > 1.0 or uv.y < 0.0 or uv.y > 1.0:
+				return false
+	return true
+
 func _run_smoke_test() -> void:
 	var game_script := load("res://Yemen3D.gd") as GDScript
 	if not _expect(game_script != null, "Yemen3D.gd must parse without script errors"):
@@ -50,12 +66,16 @@ func _run_smoke_test() -> void:
 		return
 	if not _expect(_mesh_has_no_degenerate_triangles(knife_asset), "Knife mesh must not contain zero-area triangles"):
 		return
+	if not _expect(_mesh_has_valid_uvs(knife_asset), "Knife mesh must have valid normalized UV coordinates"):
+		return
 	var target_asset := load("res://assets/models/yemeni_target_inlay.obj") as Mesh
 	if not _expect(target_asset != null, "Carved target inlay OBJ must import as a Mesh"):
 		return
 	if not _expect(target_asset.get_surface_count() >= 2, "Target inlay must retain separate material surfaces"):
 		return
 	if not _expect(_mesh_has_no_degenerate_triangles(target_asset), "Target inlay must not contain zero-area triangles"):
+		return
+	if not _expect(_mesh_has_valid_uvs(target_asset), "Target inlay must have valid normalized UV coordinates"):
 		return
 
 	var environment_assets := [
@@ -71,6 +91,8 @@ func _run_smoke_test() -> void:
 		if not _expect(environment_mesh.get_surface_count() >= 2, "Environment asset must retain multiple material regions: " + asset_path):
 			return
 		if not _expect(_mesh_has_no_degenerate_triangles(environment_mesh), "Environment mesh must not contain zero-area triangles: " + asset_path):
+			return
+		if not _expect(_mesh_has_valid_uvs(environment_mesh), "Environment mesh must have valid normalized UV coordinates: " + asset_path):
 			return
 
 	var packed := load("res://Yemen3D.tscn") as PackedScene
