@@ -42,6 +42,8 @@ var skin_label: Label
 var skin_index := 0
 var audio_muted := false
 var mute_label: Label
+var vibration_label: Label
+var vibration_enabled := true
 var environment_sets: Array[Node3D] = []
 
 func _ready() -> void:
@@ -87,8 +89,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		if event.position.x >= 610.0 and event.position.y <= 170.0:
 			_toggle_pause()
-		elif event.position.x <= 110.0 and event.position.y <= 170.0:
+		elif event.position.x <= 78.0 and event.position.y <= 170.0:
 			_toggle_audio()
+		elif event.position.x <= 158.0 and event.position.y <= 170.0:
+			_toggle_vibration()
 		elif event.position.x <= 190.0 and event.position.y >= 1110.0:
 			_cycle_skin()
 		else:
@@ -107,6 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_pause()
 		elif event.keycode == KEY_M:
 			_toggle_audio()
+		elif event.keycode == KEY_V:
+			_toggle_vibration()
 		elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
 			_primary_action()
 
@@ -139,6 +145,17 @@ func _toggle_audio() -> void:
 		sfx_player.stop()
 	_save_progress()
 	_update_hud()
+
+func _toggle_vibration() -> void:
+	vibration_enabled = not vibration_enabled
+	if not vibration_enabled:
+		Input.vibrate_handheld(0)
+	_save_progress()
+	_update_hud()
+
+func _vibrate(duration_ms: int) -> void:
+	if vibration_enabled and OS.has_feature("mobile"):
+		Input.vibrate_handheld(duration_ms)
 
 func _unlocked_skin_count() -> int:
 	if best_score >= 600:
@@ -178,6 +195,7 @@ func _resolve_impact() -> void:
 				knife_node.queue_free()
 			knife_node = null
 			_play_tone(115.0, 0.28)
+			_vibrate(110)
 			_update_hud()
 			return
 	planted_angles.append(hit_angle)
@@ -191,6 +209,7 @@ func _resolve_impact() -> void:
 		knife_node.queue_free()
 	knife_node = null
 	_play_tone(920.0, 0.12)
+	_vibrate(28)
 	if stage % 5 == 0:
 		boss_health -= 1
 		if boss_health <= 0:
@@ -619,13 +638,21 @@ func _build_hud() -> void:
 	status_label.add_theme_color_override("font_color", Color("#ffe1a8"))
 	layer.add_child(status_label)
 	mute_label = Label.new()
-	mute_label.position = Vector2(28, 34)
+	mute_label.position = Vector2(20, 34)
 	mute_label.size = Vector2(54, 55)
 	mute_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mute_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	mute_label.add_theme_font_size_override("font_size", 27)
 	mute_label.add_theme_color_override("font_color", Color("#f0cd8b"))
 	layer.add_child(mute_label)
+	vibration_label = Label.new()
+	vibration_label.position = Vector2(86, 34)
+	vibration_label.size = Vector2(54, 55)
+	vibration_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vibration_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	vibration_label.add_theme_font_size_override("font_size", 27)
+	vibration_label.add_theme_color_override("font_color", Color("#f0cd8b"))
+	layer.add_child(vibration_label)
 	pause_label = Label.new()
 	pause_label.position = Vector2(625, 34)
 	pause_label.size = Vector2(54, 55)
@@ -650,6 +677,8 @@ func _update_hud() -> void:
 		pause_label.text = "▶" if mode == Mode.PAUSED else "Ⅱ"
 	if mute_label != null:
 		mute_label.text = "×" if audio_muted else "♫"
+	if vibration_label != null:
+		vibration_label.text = "⌁" if vibration_enabled else "·"
 	if skin_label != null:
 		skin_label.text = "المظهر %d/%d\nالمس للتبديل" % [skin_index + 1, _unlocked_skin_count()]
 	hud.text = "نَصْلُ اليَمَن  •  المرحلة %d" % stage
@@ -699,6 +728,7 @@ func _load_progress() -> void:
 		best_score = int(cfg.get_value("progress", "best_score", 0))
 		skin_index = int(cfg.get_value("progress", "skin_index", 0))
 		audio_muted = bool(cfg.get_value("progress", "audio_muted", false))
+		vibration_enabled = bool(cfg.get_value("progress", "vibration_enabled", true))
 	skin_index = clampi(skin_index, 0, _unlocked_skin_count() - 1)
 
 func _save_progress() -> void:
@@ -706,4 +736,5 @@ func _save_progress() -> void:
 	cfg.set_value("progress", "best_score", best_score)
 	cfg.set_value("progress", "skin_index", skin_index)
 	cfg.set_value("progress", "audio_muted", audio_muted)
+	cfg.set_value("progress", "vibration_enabled", vibration_enabled)
 	cfg.save("user://yemen_knife_progress.cfg")
