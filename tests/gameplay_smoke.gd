@@ -126,6 +126,9 @@ func _run_smoke_test() -> void:
 	var game := packed.instantiate()
 	root.add_child(game)
 	await process_frame
+	var procedural_shader := load("res://assets/shaders/yemeni_surface.gdshader") as Shader
+	if not _expect(procedural_shader != null, "Procedural PBR shader must load"):
+		return
 	var cinematic_world := game.get_node_or_null("CinematicWorldEnvironment") as WorldEnvironment
 	if not _expect(cinematic_world != null and cinematic_world.environment != null, "Cinematic world environment must be configured"):
 		return
@@ -175,7 +178,15 @@ func _run_smoke_test() -> void:
 	game.call("_refresh_environment_for_stage")
 	if not _expect(game.boss_ring != null, "Boss ring must be created"):
 		return
-	if not _expect(game.target_root.get_node_or_null("YemeniCarvedFaceInlay") != null, "Target must use the imported carved inlay asset"):
+	var target_inlay := game.target_root.get_node_or_null("YemeniCarvedFaceInlay") as MeshInstance3D
+	if not _expect(target_inlay != null, "Target must use the imported carved inlay asset"):
+		return
+	if not _expect(target_inlay.get_surface_override_material(0) is ShaderMaterial, "Carved target surfaces must use procedural PBR materials"):
+		return
+	var shibam_landmark := game.environment_sets[1].get_node_or_null("ShibamTowerNear") as MeshInstance3D
+	if not _expect(shibam_landmark != null, "Shibam landmark mesh must be instantiated"):
+		return
+	if not _expect(shibam_landmark.get_surface_override_material(0) is ShaderMaterial, "Yemeni environment surfaces must use procedural PBR materials"):
 		return
 	if not _expect(game.mode == 0, "Game must start in READY state"):
 		return
