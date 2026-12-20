@@ -7,6 +7,8 @@ const CENTER := Vector2(360.0, 470.0)
 const BASE_RADIUS := 108.0
 const KNIFE_START_Y := 1050.0
 const KNIFE_SPEED := 1500.0
+const KNIFE_FLIGHT_DURATION := 0.28
+const MAX_SIMULATION_DELTA := 0.05
 const KNIVES_PER_STAGE := 8
 const SAVE_PATH := "user://yemen_knife_progress.cfg"
 const GOLD := Color("#e8bd72")
@@ -34,6 +36,7 @@ var best_score := 0
 var planted_angles: Array[float] = []
 var knife_flying := false
 var knife_y := KNIFE_START_Y
+var flight_elapsed := 0.0
 var impact_flash := 0.0
 var shake_time := 0.0
 var elapsed := 0.0
@@ -54,18 +57,24 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	elapsed += delta
-	if impact_flash > 0.0:
-		impact_flash = maxf(0.0, impact_flash - delta * 2.8)
-	if shake_time > 0.0:
-		shake_time = maxf(0.0, shake_time - delta)
-	_update_impact_particles(delta)
+	# Clamp unusually large frame deltas (for example after app resume) to avoid visual jumps.
+	var frame_delta := minf(delta, MAX_SIMULATION_DELTA)
+	if state != GameState.PAUSED:
+		elapsed += frame_delta
+		if impact_flash > 0.0:
+			impact_flash = maxf(0.0, impact_flash - frame_delta * 2.8)
+		if shake_time > 0.0:
+			shake_time = maxf(0.0, shake_time - frame_delta)
+		_update_impact_particles(frame_delta)
 	if state == GameState.PLAYING:
 		var speed_factor := 1.0 + (0.16 * sin(elapsed * 2.4) if stage % 5 == 0 else 0.0)
-		target_angle = fposmod(target_angle + target_speed * speed_factor * spin_direction * delta, TAU)
+		target_angle = fposmod(target_angle + target_speed * speed_factor * spin_direction * frame_delta, TAU)
 		if knife_flying:
-			knife_y -= KNIFE_SPEED * delta
-			if knife_y <= CENTER.y + target_radius + 22.0:
+			flight_elapsed = minf(KNIFE_FLIGHT_DURATION, flight_elapsed + frame_delta)
+			var flight_progress := clampf(flight_elapsed / KNIFE_FLIGHT_DURATION, 0.0, 1.0)
+			var eased_progress := 1.0 - pow(1.0 - flight_progress, 3.0)
+			knife_y = lerpf(KNIFE_START_Y, CENTER.y + target_radius + 22.0, eased_progress)
+			if flight_progress >= 1.0:
 				_resolve_impact()
 	queue_redraw()
 
@@ -129,6 +138,7 @@ func _throw_knife() -> void:
 	if knife_flying or state != GameState.PLAYING:
 		return
 	knife_flying = true
+	flight_elapsed = 0.0
 	knife_y = KNIFE_START_Y
 	_play_sfx("throw")
 
@@ -229,7 +239,12 @@ func _draw() -> void:
 	draw_set_transform(shake_offset, 0.0, Vector2.ONE)
 	_draw_backdrop()
 	_draw_header()
+	var target_pulse_progress := 0.75 - impact_flash
+	var target_pulse := sin(target_pulse_progress * PI * 3.0) * exp(-target_pulse_progress * 4.0) * 0.045 if impact_flash > 0.0 else 0.0
+	var target_scale := 1.0 + target_pulse
+	draw_set_transform(shake_offset + CENTER * (1.0 - target_scale), 0.0, Vector2.ONE * target_scale)
 	_draw_target()
+	draw_set_transform(shake_offset, 0.0, Vector2.ONE)
 	_draw_impact_particles()
 	_draw_knife_row()
 	_draw_bottom_hint()
@@ -267,7 +282,7 @@ func _spawn_impact_particles(origin: Vector2, amount: int, tint: Color) -> void:
 			"size": randf_range(2.0, 5.5)
 		}
 		impact_particles.append(particle)
-	while impact_particles.size() > 100:
+	while impact_particles.size() > 72:
 		impact_particles.pop_front()
 
 func _update_impact_particles(delta: float) -> void:
@@ -478,6 +493,9 @@ func _draw_target() -> void:
 
 func _draw_knife(position: Vector2, rotation: float, is_player_knife: bool) -> void:
 	var transform := Transform2D(rotation, position)
+	if is_player_knife and knife_flying:
+		draw_line(transform * Vector2(0, 40), transform * Vector2(0, 112), Color(1.0, 0.72, 0.38, 0.10), 15.0)
+		draw_line(transform * Vector2(0, 42), transform * Vector2(0, 96), Color(1.0, 0.86, 0.62, 0.24), 5.0)
 	var blade := PackedVector2Array([Vector2(0, -43), Vector2(-8, 5), Vector2(0, 10), Vector2(8, 5)])
 	var grip := PackedVector2Array([Vector2(-5, 9), Vector2(5, 9), Vector2(6, 34), Vector2(-6, 34)])
 	var colors: Dictionary = PALETTE[skin_index]
