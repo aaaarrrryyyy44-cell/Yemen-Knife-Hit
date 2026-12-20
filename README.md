@@ -15,6 +15,8 @@ Implemented in the current 3D slice:
 - Impact particles, short camera shake, and target impact pulse.
 - Touch, mouse, Space/Enter, and Escape controls.
 - On-screen pause affordance with a top-right touch target.
+- Four knife appearance palettes (classic, turquoise, crimson, jade), unlocked by best-score milestones and saved between sessions.
+- Touch/click the lower-left appearance control to cycle through unlocked knife styles.
 - Runtime-synthesized placeholder feedback tones cached after first use.
 - Procedural stepped Sana'a-inspired mud-brick facades with recessed windows and roof crenellations.
 - Portrait 720×1280 viewport and mobile-oriented GL Compatibility renderer.
