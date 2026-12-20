@@ -225,6 +225,7 @@ func _resolve_impact() -> void:
 	_update_hud()
 
 func _next_stage() -> void:
+	_clear_transient_gameplay_state()
 	stage += 1
 	knives_left = KNIVES_PER_STAGE + mini(4, int((stage - 1) / 4))
 	boss_health = 4 if stage % 5 == 0 else 0
@@ -243,6 +244,7 @@ func _next_stage() -> void:
 	_update_hud()
 
 func _restart() -> void:
+	_clear_transient_gameplay_state()
 	stage = 1
 	score = 0
 	knives_left = KNIVES_PER_STAGE
@@ -259,6 +261,21 @@ func _restart() -> void:
 	_refresh_environment_for_stage()
 	mode = Mode.READY
 	_update_hud()
+
+func _clear_transient_gameplay_state() -> void:
+	# Keep stage transitions and retries deterministic even if invoked mid-animation.
+	knife_flying = false
+	if is_instance_valid(knife_node):
+		knife_node.queue_free()
+	knife_node = null
+	flight_time = 0.0
+	impact_time = 0.0
+	shake_strength = 0.0
+	if target_root != null:
+		target_root.scale = Vector3.ONE
+	if camera != null:
+		camera.position = Vector3(0.0, 2.35, 9.2)
+
 
 func _update_planted_visuals() -> void:
 	var knife := _make_knife()
