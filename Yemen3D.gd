@@ -4,7 +4,9 @@ extends Node3D
 
 const TARGET_RADIUS := 1.18
 const KNIFE_START_Z := 5.0
-const KNIFE_END_Z := 1.52
+const KNIFE_END_Z := 0.56
+const KNIFE_START_Y := -2.75
+const KNIFE_END_Y := -1.98
 const FLIGHT_TIME := 0.28
 const MAX_DELTA := 0.05
 const KNIVES_PER_STAGE := 8
@@ -33,7 +35,9 @@ var subhud: Label
 var status_label: Label
 var camera: Camera3D
 var sfx_player: AudioStreamPlayer
+var sfx_cache: Dictionary = {}
 var boss_ring: MeshInstance3D
+var pause_label: Label
 
 func _ready() -> void:
 	_build_world()
@@ -57,6 +61,8 @@ func _process(delta: float) -> void:
 			var t := clampf(flight_time / FLIGHT_TIME, 0.0, 1.0)
 			var eased := 1.0 - pow(1.0 - t, 3.0)
 			knife_node.position.z = lerpf(KNIFE_START_Z, KNIFE_END_Z, eased)
+			knife_node.position.y = lerpf(KNIFE_START_Y, KNIFE_END_Y, eased)
+			knife_node.rotation.z = sin(t * PI) * 0.08
 			if t >= 1.0:
 				_resolve_impact()
 	if camera != null and shake_strength > 0.0:
@@ -75,9 +81,15 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
-		_primary_action()
+		if event.position.x >= 610.0 and event.position.y <= 170.0:
+			_toggle_pause()
+		else:
+			_primary_action()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_primary_action()
+		if event.position.x >= 610.0 and event.position.y <= 170.0:
+			_toggle_pause()
+		else:
+			_primary_action()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			_toggle_pause()
@@ -112,18 +124,21 @@ func _throw_knife() -> void:
 	flight_time = 0.0
 	knife_node = _make_knife()
 	add_child(knife_node)
-	knife_node.position = Vector3(0.0, -2.35, KNIFE_START_Z)
+	knife_node.position = Vector3(0.0, KNIFE_START_Y, KNIFE_START_Z)
 	_play_tone(760.0, 0.09)
 
 func _resolve_impact() -> void:
 	knife_flying = false
-	var hit_angle := fposmod(-PI * 0.5 - target_angle, TAU)
+	var hit_angle := fposmod(PI - target_angle, TAU)
 	for angle in planted_angles:
 		if absf(wrapf(angle - hit_angle, -PI, PI)) < 0.24:
 			mode = Mode.FAILED
 			shake_strength = 0.32
 			impact_time = 0.42
-			_spawn_impact_burst(target_root.to_global(Vector3(0.0, -TARGET_RADIUS, 0.28)), Color("#ef8a5b"))
+			_spawn_impact_burst(Vector3(0.0, -TARGET_RADIUS, 0.48), Color("#ef8a5b"))
+			if is_instance_valid(knife_node):
+				knife_node.queue_free()
+			knife_node = null
 			_play_tone(115.0, 0.28)
 			return
 	planted_angles.append(hit_angle)
@@ -132,7 +147,10 @@ func _resolve_impact() -> void:
 	best_score = maxi(best_score, score)
 	_save_progress()
 	impact_time = 0.42
-	_spawn_impact_burst(target_root.to_global(Vector3(0.0, -TARGET_RADIUS, 0.28)), Color("#f3cf8a"))
+	_spawn_impact_burst(Vector3(0.0, -TARGET_RADIUS, 0.48), Color("#f3cf8a"))
+	if is_instance_valid(knife_node):
+		knife_node.queue_free()
+	knife_node = null
 	_play_tone(920.0, 0.12)
 	if stage % 5 == 0:
 		boss_health -= 1
@@ -182,7 +200,7 @@ func _update_planted_visuals() -> void:
 	knife.name = "PlantedKnife%02d" % planted_angles.size()
 	var a := planted_angles.back()
 	knife.position = Vector3(sin(a) * (TARGET_RADIUS + 0.04), cos(a) * (TARGET_RADIUS + 0.04), 0.12)
-	knife.rotation.z = PI - a
+	knife.rotation.z = -a
 	target_root.add_child(knife)
 
 func _spawn_impact_burst(world_position: Vector3, tint: Color) -> void:
@@ -318,7 +336,7 @@ func _build_target() -> void:
 	ring_mesh.rings = 8
 	ring_mesh.ring_segments = 64
 	boss_ring.mesh = ring_mesh
-	boss_ring.rotation_degrees.x = 90.0
+	boss_ring.rotation_degrees = Vector3.ZERO
 	boss_ring.position.z = 0.34
 	boss_ring.material_override = _material(Color("#e5a65c"), 0.72, 0.24)
 	boss_ring.visible = false
@@ -410,10 +428,21 @@ func _build_hud() -> void:
 	status_label.add_theme_font_size_override("font_size", 28)
 	status_label.add_theme_color_override("font_color", Color("#ffe1a8"))
 	layer.add_child(status_label)
+	pause_label = Label.new()
+	pause_label.position = Vector2(625, 34)
+	pause_label.size = Vector2(54, 55)
+	pause_label.text = "Ⅱ"
+	pause_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pause_label.add_theme_font_size_override("font_size", 30)
+	pause_label.add_theme_color_override("font_color", Color("#f0cd8b"))
+	layer.add_child(pause_label)
 
 func _update_hud() -> void:
 	if hud == null:
 		return
+	if pause_label != null:
+		pause_label.text = "▶" if mode == Mode.PAUSED else "Ⅱ"
 	hud.text = "نَصْلُ اليَمَن  •  المرحلة %d" % stage
 	subhud.text = "النقاط %d     الأفضل %d     الأنصال %d" % [score, best_score, knives_left]
 	if stage % 5 == 0 and boss_health > 0:
@@ -431,23 +460,26 @@ func _update_hud() -> void:
 			status_label.text = "اللعبة متوقفة\nاضغط متابعة أو Escape"
 
 func _play_tone(frequency: float, duration: float) -> void:
-	# Placeholder low-cost feedback tone; production audio assets will replace it.
+	# Cache synthesized cues so repeated throws do not allocate PCM buffers every time.
 	if sfx_player == null:
 		sfx_player = AudioStreamPlayer.new()
 		add_child(sfx_player)
-	var rate := 11025
-	var count := int(rate * duration)
-	var bytes := PackedByteArray()
-	bytes.resize(count * 2)
-	for i in range(count):
-		var t := float(i) / rate
-		var value := sin(TAU * frequency * t) * (1.0 - float(i) / count) * 0.12
-		bytes.encode_s16(i * 2, int(value * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.data = bytes
-	sfx_player.stream = wav
+	var cache_key := "%d_%.3f" % [int(frequency), duration]
+	if not sfx_cache.has(cache_key):
+		var rate := 11025
+		var count := maxi(1, int(rate * duration))
+		var bytes := PackedByteArray()
+		bytes.resize(count * 2)
+		for i in range(count):
+			var t := float(i) / rate
+			var value := sin(TAU * frequency * t) * (1.0 - float(i) / count) * 0.12
+			bytes.encode_s16(i * 2, int(value * 32767.0))
+		var wav := AudioStreamWAV.new()
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate = rate
+		wav.data = bytes
+		sfx_cache[cache_key] = wav
+	sfx_player.stream = sfx_cache[cache_key]
 	sfx_player.play()
 
 func _load_progress() -> void:
