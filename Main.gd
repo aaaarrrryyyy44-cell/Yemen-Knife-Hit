@@ -74,7 +74,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_handle_primary_action(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
+		if event.keycode == KEY_ESCAPE:
+			if state == GameState.PLAYING:
+				state = GameState.PAUSED
+				if ambience_player != null:
+					ambience_player.stream_paused = true
+			elif state == GameState.PAUSED:
+				state = GameState.PLAYING
+				if ambience_player != null:
+					ambience_player.stream_paused = false
+		elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
 			_handle_primary_action()
 
 func _handle_primary_action(input_position: Vector2 = Vector2(-1, -1)) -> void:
