@@ -204,6 +204,9 @@ func _update_planted_visuals() -> void:
 	target_root.add_child(knife)
 
 func _spawn_impact_burst(world_position: Vector3, tint: Color) -> void:
+	# Rendering effects are skipped in headless CI; gameplay resolution still runs.
+	if DisplayServer.get_name() == "headless":
+		return
 	var burst := CPUParticles3D.new()
 	burst.name = "ImpactBurst"
 	burst.amount = 14
@@ -233,9 +236,8 @@ func _spawn_impact_burst(world_position: Vector3, tint: Color) -> void:
 	spark_mesh.material = spark_material
 	burst.draw_pass_1 = spark_mesh
 	add_child(burst)
+	burst.finished.connect(burst.queue_free)
 	burst.emitting = true
-	var cleanup := get_tree().create_timer(0.8)
-	cleanup.timeout.connect(burst.queue_free)
 
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
