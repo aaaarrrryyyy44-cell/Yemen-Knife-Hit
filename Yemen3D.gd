@@ -40,12 +40,14 @@ var boss_ring: MeshInstance3D
 var pause_label: Label
 var skin_label: Label
 var skin_index := 0
+var environment_sets: Array[Node3D] = []
 
 func _ready() -> void:
 	_build_world()
 	_build_target()
 	_build_hud()
 	_load_progress()
+	_refresh_environment_for_stage()
 	_update_hud()
 
 func _process(delta: float) -> void:
@@ -199,6 +201,7 @@ func _next_stage() -> void:
 	spin_speed = minf(2.1, 0.72 + float(stage - 1) * 0.085)
 	target_root.rotation.z = 0.0
 	boss_ring.visible = stage % 5 == 0
+	_refresh_environment_for_stage()
 	mode = Mode.PLAYING
 	_save_progress()
 	_update_hud()
@@ -217,6 +220,7 @@ func _restart() -> void:
 	target_angle = 0.0
 	target_root.rotation.z = 0.0
 	boss_ring.visible = false
+	_refresh_environment_for_stage()
 	mode = Mode.READY
 	_update_hud()
 
@@ -305,7 +309,7 @@ func _build_world() -> void:
 	ground.material_override = _material(Color("#263b3c"), 0.0, 0.9)
 	add_child(ground)
 
-	_build_sanaa_facades()
+	_build_environment_sets()
 
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-3.2, 2.0, 3.0)
@@ -323,7 +327,7 @@ func _build_world() -> void:
 		lantern.omni_range = 3.2
 		add_child(lantern)
 
-func _build_sanaa_facades() -> void:
+func _build_sanaa_facades(parent: Node3D) -> void:
 	# Stepped mud-brick towers with recessed blue windows and pale roof crenellations.
 	for side in [-1.0, 1.0]:
 		for i in range(4):
@@ -336,7 +340,7 @@ func _build_sanaa_facades() -> void:
 			facade.mesh = body
 			facade.position = Vector3(x, -1.75 + height * 0.5, z)
 			facade.material_override = _material(Color("#8a5943").darkened(float(i) * 0.07), 0.0, 0.94)
-			add_child(facade)
+			parent.add_child(facade)
 			for floor_index in range(2):
 				var window_y := -1.75 + 0.42 + float(floor_index) * 0.48
 				for window_side in [-1.0, 1.0]:
@@ -346,21 +350,21 @@ func _build_sanaa_facades() -> void:
 					frame.mesh = frame_mesh
 					frame.position = Vector3(x + window_side * 0.19, window_y, z + 0.298)
 					frame.material_override = _material(Color("#d6b27b"), 0.12, 0.72)
-					add_child(frame)
+					parent.add_child(frame)
 					var inset := MeshInstance3D.new()
 					var inset_mesh := BoxMesh.new()
 					inset_mesh.size = Vector3(0.105, 0.17, 0.018)
 					inset.mesh = inset_mesh
 					inset.position = Vector3(x + window_side * 0.19, window_y, z + 0.326)
 					inset.material_override = _material(Color("#263b45"), 0.18, 0.38)
-					add_child(inset)
+					parent.add_child(inset)
 			var roof_band := MeshInstance3D.new()
 			var band_mesh := BoxMesh.new()
 			band_mesh.size = Vector3(0.78, 0.10, 0.60)
 			roof_band.mesh = band_mesh
 			roof_band.position = Vector3(x, -1.75 + height + 0.04, z)
 			roof_band.material_override = _material(Color("#d0a878"), 0.08, 0.82)
-			add_child(roof_band)
+			parent.add_child(roof_band)
 			for crenel_index in range(3):
 				var crenel := MeshInstance3D.new()
 				var crenel_mesh := BoxMesh.new()
@@ -368,7 +372,52 @@ func _build_sanaa_facades() -> void:
 				crenel.mesh = crenel_mesh
 				crenel.position = Vector3(x - 0.24 + float(crenel_index) * 0.24, -1.75 + height + 0.16, z)
 				crenel.material_override = _material(Color("#c99d70"), 0.0, 0.9)
-				add_child(crenel)
+				parent.add_child(crenel)
+
+func _build_environment_sets() -> void:
+	# Each five-stage chapter has its own imported Yemeni landmark set.
+	var sanaa := _new_environment_set("SanaaOldCity")
+	_build_sanaa_facades(sanaa)
+	_add_environment_asset(sanaa, "res://assets/models/sanaa_tower_house.obj", "SanaaTowerHouse", Vector3(-3.45, -2.25, -2.6), Vector3(0.82, 0.82, 0.82))
+	_add_environment_asset(sanaa, "res://assets/models/sanaa_tower_house.obj", "SanaaTowerHouseFar", Vector3(3.55, -2.35, -3.2), Vector3(0.64, 0.64, 0.64))
+
+	var shibam := _new_environment_set("ShibamHadramout")
+	_add_environment_asset(shibam, "res://assets/models/shibam_tower.obj", "ShibamTowerNear", Vector3(-3.65, -2.28, -2.7), Vector3(0.78, 0.78, 0.78))
+	_add_environment_asset(shibam, "res://assets/models/shibam_tower.obj", "ShibamTowerFar", Vector3(3.55, -2.42, -3.4), Vector3(0.62, 0.62, 0.62))
+
+	var socotra := _new_environment_set("SocotraDragonBloodCoast")
+	_add_environment_asset(socotra, "res://assets/models/socotra_dragon_tree.obj", "DragonBloodTreeNear", Vector3(-3.65, -2.62, -2.6), Vector3(0.88, 0.88, 0.88))
+	_add_environment_asset(socotra, "res://assets/models/socotra_dragon_tree.obj", "DragonBloodTreeFar", Vector3(3.65, -2.65, -3.5), Vector3(0.68, 0.68, 0.68))
+
+	var aden := _new_environment_set("AdenCoastalHarbor")
+	_add_environment_asset(aden, "res://assets/models/aden_coastal_beacon.obj", "AdenCoastalBeacon", Vector3(3.55, -2.55, -2.8), Vector3(0.78, 0.78, 0.78))
+	_add_environment_asset(aden, "res://assets/models/aden_coastal_beacon.obj", "AdenHarborBeaconFar", Vector3(-3.65, -2.65, -3.7), Vector3(0.56, 0.56, 0.56))
+
+func _new_environment_set(set_name: String) -> Node3D:
+	var environment_set := Node3D.new()
+	environment_set.name = set_name
+	add_child(environment_set)
+	environment_sets.append(environment_set)
+	return environment_set
+
+func _add_environment_asset(parent: Node3D, asset_path: String, asset_name: String, asset_position: Vector3, asset_scale: Vector3) -> void:
+	var imported := load(asset_path) as Mesh
+	if imported == null:
+		push_error("Missing imported environment mesh: " + asset_path)
+		return
+	var instance := MeshInstance3D.new()
+	instance.name = asset_name
+	instance.mesh = imported
+	instance.position = asset_position
+	instance.scale = asset_scale
+	parent.add_child(instance)
+
+func _refresh_environment_for_stage() -> void:
+	if environment_sets.is_empty():
+		return
+	var active_index := posmod(int((stage - 1) / 5), environment_sets.size())
+	for i in range(environment_sets.size()):
+		environment_sets[i].visible = i == active_index
 
 func _build_target() -> void:
 	target_root = Node3D.new()
