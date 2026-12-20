@@ -204,9 +204,9 @@ func _update_planted_visuals() -> void:
 	target_root.add_child(knife)
 
 func _spawn_impact_burst(world_position: Vector3, tint: Color) -> void:
-	var burst := GPUParticles3D.new()
+	var burst := CPUParticles3D.new()
 	burst.name = "ImpactBurst"
-	burst.amount = 18
+	burst.amount = 14
 	burst.lifetime = 0.38
 	burst.one_shot = true
 	burst.explosiveness = 0.92
