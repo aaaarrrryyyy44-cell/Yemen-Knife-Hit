@@ -1,0 +1,403 @@
+extends Node3D
+## Yemen Knife Hit — first real-time 3D gameplay slice.
+## Procedural meshes keep this prototype asset-free and mobile-friendly.
+
+const TARGET_RADIUS := 1.18
+const KNIFE_START_Z := 5.0
+const KNIFE_END_Z := 1.52
+const FLIGHT_TIME := 0.28
+const MAX_DELTA := 0.05
+const KNIVES_PER_STAGE := 8
+
+enum Mode { READY, PLAYING, CLEAR, FAILED, PAUSED }
+
+var mode: Mode = Mode.READY
+var stage := 1
+var score := 0
+var best_score := 0
+var knives_left := KNIVES_PER_STAGE
+var boss_health := 0
+var target_angle := 0.0
+var spin_speed := 0.72
+var spin_direction := 1.0
+var planted_angles: Array[float] = []
+var knife_node: Node3D
+var knife_flying := false
+var flight_time := 0.0
+var elapsed := 0.0
+var impact_time := 0.0
+var shake_strength := 0.0
+var target_root: Node3D
+var hud: Label
+var subhud: Label
+var status_label: Label
+var camera: Camera3D
+var sfx_player: AudioStreamPlayer
+
+func _ready() -> void:
+	_build_world()
+	_build_target()
+	_build_hud()
+	_load_progress()
+	_update_hud()
+
+func _process(delta: float) -> void:
+	var dt := minf(delta, MAX_DELTA)
+	if mode != Mode.PAUSED:
+		elapsed += dt
+		impact_time = maxf(0.0, impact_time - dt)
+		shake_strength = maxf(0.0, shake_strength - dt * 2.8)
+	if mode == Mode.PLAYING:
+		var pulse := 1.0 + (0.13 * sin(elapsed * 2.8) if stage % 5 == 0 else 0.0)
+		target_angle = fposmod(target_angle + spin_speed * spin_direction * pulse * dt, TAU)
+		target_root.rotation.z = target_angle
+		if knife_flying:
+			flight_time = minf(FLIGHT_TIME, flight_time + dt)
+			var t := clampf(flight_time / FLIGHT_TIME, 0.0, 1.0)
+			var eased := 1.0 - pow(1.0 - t, 3.0)
+			knife_node.position.z = lerpf(KNIFE_START_Z, KNIFE_END_Z, eased)
+			if t >= 1.0:
+				_resolve_impact()
+	if camera != null and shake_strength > 0.0:
+		camera.position.x = sin(elapsed * 83.0) * shake_strength * 0.035
+		camera.position.y = 2.35 + cos(elapsed * 71.0) * shake_strength * 0.025
+	elif camera != null:
+		camera.position.x = 0.0
+		camera.position.y = 2.35
+	if target_root != null and impact_time > 0.0:
+		var pulse_scale := 1.0 + sin((0.42 - impact_time) * 38.0) * exp(-((0.42 - impact_time) * 7.0)) * 0.035
+		target_root.scale = Vector3.ONE * pulse_scale
+	elif target_root != null:
+		target_root.scale = Vector3.ONE
+	if hud != null:
+		_update_hud()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		_primary_action()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_primary_action()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			_toggle_pause()
+		elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
+			_primary_action()
+
+func _primary_action() -> void:
+	match mode:
+		Mode.READY:
+			mode = Mode.PLAYING
+			_throw_knife()
+		Mode.PLAYING:
+			if not knife_flying:
+				_throw_knife()
+		Mode.CLEAR:
+			_next_stage()
+		Mode.FAILED:
+			_restart()
+		Mode.PAUSED:
+			_toggle_pause()
+
+func _toggle_pause() -> void:
+	if mode == Mode.PLAYING:
+		mode = Mode.PAUSED
+	elif mode == Mode.PAUSED:
+		mode = Mode.PLAYING
+
+func _throw_knife() -> void:
+	if knife_flying or mode != Mode.PLAYING:
+		return
+	knife_flying = true
+	flight_time = 0.0
+	knife_node = _make_knife()
+	add_child(knife_node)
+	knife_node.position = Vector3(0.0, -2.35, KNIFE_START_Z)
+	_play_tone(760.0, 0.09)
+
+func _resolve_impact() -> void:
+	knife_flying = false
+	var hit_angle := fposmod(PI * 0.5 - target_angle, TAU)
+	for angle in planted_angles:
+		if absf(wrapf(angle - hit_angle, -PI, PI)) < 0.24:
+			mode = Mode.FAILED
+			shake_strength = 0.32
+			impact_time = 0.42
+			_play_tone(115.0, 0.28)
+			return
+	planted_angles.append(hit_angle)
+	knives_left -= 1
+	score += 10 * stage
+	best_score = maxi(best_score, score)
+	_save_progress()
+	impact_time = 0.42
+	_play_tone(920.0, 0.12)
+	if stage % 5 == 0:
+		boss_health -= 1
+		if boss_health <= 0:
+			score += 100 * stage
+			best_score = maxi(best_score, score)
+			_save_progress()
+			mode = Mode.CLEAR
+	elif knives_left <= 0:
+		mode = Mode.CLEAR
+	_update_planted_visuals()
+
+func _next_stage() -> void:
+	stage += 1
+	knives_left = KNIVES_PER_STAGE + mini(4, int((stage - 1) / 4))
+	boss_health = 4 if stage % 5 == 0 else 0
+	planted_angles.clear()
+	for child in target_root.get_children():
+		if child.name.begins_with("PlantedKnife"):
+			child.queue_free()
+	target_angle = 0.0
+	spin_direction = -1.0 if stage % 2 == 0 else 1.0
+	spin_speed = minf(2.1, 0.72 + float(stage - 1) * 0.085)
+	target_root.rotation.z = 0.0
+	mode = Mode.PLAYING
+	_save_progress()
+
+func _restart() -> void:
+	stage = 1
+	score = 0
+	knives_left = KNIVES_PER_STAGE
+	boss_health = 0
+	planted_angles.clear()
+	for child in target_root.get_children():
+		if child.name.begins_with("PlantedKnife"):
+			child.queue_free()
+	spin_speed = 0.72
+	spin_direction = 1.0
+	target_angle = 0.0
+	target_root.rotation.z = 0.0
+	mode = Mode.READY
+
+func _update_planted_visuals() -> void:
+	var knife := _make_knife()
+	knife.name = "PlantedKnife%02d" % planted_angles.size()
+	var a := planted_angles.back()
+	knife.position = Vector3(sin(a) * (TARGET_RADIUS + 0.04), cos(a) * (TARGET_RADIUS + 0.04), 0.12)
+	knife.rotation.z = -a
+	target_root.add_child(knife)
+
+func _build_world() -> void:
+	var world := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#172936")
+	sky_material.sky_horizon_color = Color("#c58b58")
+	sky_material.ground_bottom_color = Color("#111c24")
+	sky_material.ground_horizon_color = Color("#5b4538")
+	sky.sky_material = sky_material
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#9eb4bd")
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.environment = env
+	add_child(world)
+
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-32.0, -24.0, -18.0)
+	key.light_color = Color("#ffd6a0")
+	key.light_energy = 1.15
+	key.shadow_enabled = true
+	add_child(key)
+
+	camera = Camera3D.new()
+	camera.position = Vector3(0.0, 2.35, 9.2)
+	camera.rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+	camera.fov = 39.0
+	camera.current = true
+	add_child(camera)
+
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(22.0, 22.0)
+	ground.mesh = plane
+	ground.position = Vector3(0.0, -3.1, -2.0)
+	ground.material_override = _material(Color("#263b3c"), 0.0, 0.9)
+	add_child(ground)
+
+	# Simplified stepped Sana'a skyline as low-cost 3D silhouettes.
+	for side in [-1.0, 1.0]:
+		for i in range(4):
+			var building := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(0.72, 1.5 + float((i * 3) % 4) * 0.32, 0.55)
+			building.mesh = box
+			building.position = Vector3(side * (2.0 + float(i) * 0.72), -1.75, -1.3 - float(i % 2) * 0.6)
+			building.material_override = _material(Color("#8a5943").darkened(float(i) * 0.08), 0.0, 0.95)
+			add_child(building)
+
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-3.2, 2.0, 3.0)
+	fill.light_color = Color("#7ba5a0")
+	fill.light_energy = 0.7
+	fill.omni_range = 8.0
+	add_child(fill)
+
+func _build_target() -> void:
+	target_root = Node3D.new()
+	target_root.name = "RotatingTarget"
+	target_root.position = Vector3(0.0, 0.0, 0.0)
+	add_child(target_root)
+
+	_add_cylinder(target_root, TARGET_RADIUS + 0.16, 0.22, Color("#b9874c"), Vector3(0, 0, -0.12), true)
+	_add_cylinder(target_root, TARGET_RADIUS + 0.08, 0.23, Color("#56352d"), Vector3(0, 0, 0.0), true)
+	_add_cylinder(target_root, TARGET_RADIUS, 0.24, Color("#9b6041"), Vector3(0, 0, 0.10), true)
+	_add_cylinder(target_root, TARGET_RADIUS - 0.17, 0.25, Color("#704332"), Vector3(0, 0, 0.20), true)
+	_add_cylinder(target_root, 0.24, 0.27, Color("#e0b66d"), Vector3(0, 0, 0.30), true)
+	_add_cylinder(target_root, 0.12, 0.28, Color("#62392d"), Vector3(0, 0, 0.34), true)
+
+	for i in range(12):
+		var angle := TAU * float(i) / 12.0
+		var stud := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.035
+		sphere.height = 0.07
+		stud.mesh = sphere
+		stud.position = Vector3(cos(angle) * (TARGET_RADIUS + 0.09), sin(angle) * (TARGET_RADIUS + 0.09), 0.18)
+		stud.material_override = _material(Color("#f2d18f"), 0.65, 0.28)
+		target_root.add_child(stud)
+
+	if stage % 5 == 0:
+		_add_cylinder(target_root, TARGET_RADIUS + 0.28, 0.035, Color("#d99a52"), Vector3(0, 0, 0.32), false)
+
+func _add_cylinder(parent: Node3D, radius: float, height: float, color: Color, pos: Vector3, bevel: bool) -> void:
+	var item := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 48
+	mesh.rings = 2
+	item.mesh = mesh
+	item.rotation_degrees.x = 90.0
+	item.position = pos
+	item.material_override = _material(color, 0.28 if bevel else 0.55, 0.62)
+	parent.add_child(item)
+
+func _make_knife() -> Node3D:
+	var root := Node3D.new()
+	var blade := MeshInstance3D.new()
+	var blade_mesh := BoxMesh.new()
+	blade_mesh.size = Vector3(0.13, 0.82, 0.075)
+	blade.mesh = blade_mesh
+	blade.position.y = 0.22
+	blade.material_override = _material(Color("#dce5e5"), 0.82, 0.2)
+	root.add_child(blade)
+	var tip := MeshInstance3D.new()
+	var tip_mesh := PrismMesh.new()
+	tip_mesh.size = Vector3(0.13, 0.22, 0.075)
+	tip.mesh = tip_mesh
+	tip.position.y = 0.70
+	tip.material_override = _material(Color("#f1e5c8"), 0.75, 0.25)
+	root.add_child(tip)
+	var handle := MeshInstance3D.new()
+	var handle_mesh := CylinderMesh.new()
+	handle_mesh.top_radius = 0.075
+	handle_mesh.bottom_radius = 0.085
+	handle_mesh.height = 0.48
+	handle.mesh = handle_mesh
+	handle.position.y = -0.40
+	handle.material_override = _material(Color("#70402f"), 0.18, 0.7)
+	root.add_child(handle)
+	var pommel := MeshInstance3D.new()
+	var pommel_mesh := SphereMesh.new()
+	pommel_mesh.radius = 0.10
+	pommel_mesh.height = 0.12
+	pommel.mesh = pommel_mesh
+	pommel.position.y = -0.66
+	pommel.material_override = _material(Color("#d7ad67"), 0.72, 0.28)
+	root.add_child(pommel)
+	return root
+
+func _material(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := ColorRect.new()
+	panel.color = Color(0.035, 0.055, 0.065, 0.76)
+	panel.position = Vector2(20, 24)
+	panel.size = Vector2(680, 150)
+	layer.add_child(panel)
+	hud = Label.new()
+	hud.position = Vector2(38, 34)
+	hud.size = Vector2(640, 55)
+	hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud.add_theme_font_size_override("font_size", 27)
+	hud.add_theme_color_override("font_color", Color("#f0cd8b"))
+	layer.add_child(hud)
+	subhud = Label.new()
+	subhud.position = Vector2(38, 88)
+	subhud.size = Vector2(640, 42)
+	subhud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subhud.add_theme_font_size_override("font_size", 20)
+	subhud.add_theme_color_override("font_color", Color("#fff0cf"))
+	layer.add_child(subhud)
+	status_label = Label.new()
+	status_label.position = Vector2(40, 900)
+	status_label.size = Vector2(640, 170)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_label.add_theme_font_size_override("font_size", 28)
+	status_label.add_theme_color_override("font_color", Color("#ffe1a8"))
+	layer.add_child(status_label)
+
+func _update_hud() -> void:
+	if hud == null:
+		return
+	hud.text = "نَصْلُ اليَمَن  •  المرحلة %d" % stage
+	subhud.text = "النقاط %d     الأفضل %d     الأنصال %d" % [score, best_score, knives_left]
+	if stage % 5 == 0 and boss_health > 0:
+		subhud.text += "     طاقة الزعيم %d/4" % boss_health
+	match mode:
+		Mode.READY:
+			status_label.text = "المس لبدء التحدي\nأطلق النصل وتجنب الأنصال المغروسة"
+		Mode.PLAYING:
+			status_label.text = "المس للرمي"
+		Mode.CLEAR:
+			status_label.text = "أحسنت! اجتزت المرحلة\nالمس للمتابعة"
+		Mode.FAILED:
+			status_label.text = "انتهت الجولة\nالمس لإعادة المحاولة"
+		Mode.PAUSED:
+			status_label.text = "اللعبة متوقفة\nاضغط متابعة أو Escape"
+
+func _play_tone(frequency: float, duration: float) -> void:
+	# Placeholder low-cost feedback tone; production audio assets will replace it.
+	if sfx_player == null:
+		sfx_player = AudioStreamPlayer.new()
+		add_child(sfx_player)
+	var rate := 11025
+	var count := int(rate * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / rate
+		var value := sin(TAU * frequency * t) * (1.0 - float(i) / count) * 0.12
+		bytes.encode_s16(i * 2, int(value * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.data = bytes
+	sfx_player.stream = wav
+	sfx_player.play()
+
+func _load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://yemen_knife_progress.cfg") == OK:
+		best_score = int(cfg.get_value("progress", "best_score", 0))
+
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "best_score", best_score)
+	cfg.save("user://yemen_knife_progress.cfg")
