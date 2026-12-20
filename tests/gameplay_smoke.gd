@@ -16,6 +16,28 @@ func _expect(condition: bool, message: String) -> bool:
 		return false
 	return true
 
+func _mesh_has_no_degenerate_triangles(mesh: Mesh) -> bool:
+	for surface_index in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		if indices.size() > 0:
+			if indices.size() % 3 != 0:
+				return false
+			for i in range(0, indices.size(), 3):
+				var a: Vector3 = vertices[indices[i]]
+				var b: Vector3 = vertices[indices[i + 1]]
+				var c: Vector3 = vertices[indices[i + 2]]
+				if (b - a).cross(c - a).length_squared() < 0.0000000001:
+					return false
+		else:
+			if vertices.size() % 3 != 0:
+				return false
+			for i in range(0, vertices.size(), 3):
+				if (vertices[i + 1] - vertices[i]).cross(vertices[i + 2] - vertices[i]).length_squared() < 0.0000000001:
+					return false
+	return true
+
 func _run_smoke_test() -> void:
 	var game_script := load("res://Yemen3D.gd") as GDScript
 	if not _expect(game_script != null, "Yemen3D.gd must parse without script errors"):
@@ -26,10 +48,14 @@ func _run_smoke_test() -> void:
 		return
 	if not _expect(knife_asset.get_surface_count() >= 4, "Knife asset must retain separate material surfaces"):
 		return
+	if not _expect(_mesh_has_no_degenerate_triangles(knife_asset), "Knife mesh must not contain zero-area triangles"):
+		return
 	var target_asset := load("res://assets/models/yemeni_target_inlay.obj") as Mesh
 	if not _expect(target_asset != null, "Carved target inlay OBJ must import as a Mesh"):
 		return
 	if not _expect(target_asset.get_surface_count() >= 2, "Target inlay must retain separate material surfaces"):
+		return
+	if not _expect(_mesh_has_no_degenerate_triangles(target_asset), "Target inlay must not contain zero-area triangles"):
 		return
 
 	var environment_assets := [
@@ -43,6 +69,8 @@ func _run_smoke_test() -> void:
 		if not _expect(environment_mesh != null, "Environment asset must import: " + asset_path):
 			return
 		if not _expect(environment_mesh.get_surface_count() >= 2, "Environment asset must retain multiple material regions: " + asset_path):
+			return
+		if not _expect(_mesh_has_no_degenerate_triangles(environment_mesh), "Environment mesh must not contain zero-area triangles: " + asset_path):
 			return
 
 	var packed := load("res://Yemen3D.tscn") as PackedScene
