@@ -438,6 +438,29 @@ func _make_knife() -> Node3D:
 		var authored_knife := MeshInstance3D.new()
 		authored_knife.name = "YemeniKnifeAsset"
 		authored_knife.mesh = imported_mesh
+		var blade_color := Color("#dce5e5")
+		var handle_color := Color("#70402f")
+		var gem_color := Color("#247f79")
+		match skin_index:
+			1:
+				blade_color = Color("#9de4df")
+				handle_color = Color("#245d5a")
+				gem_color = Color("#b8fff0")
+			2:
+				blade_color = Color("#f0a1a1")
+				handle_color = Color("#6c2937")
+				gem_color = Color("#ffd0bd")
+			3:
+				blade_color = Color("#b9df9e")
+				handle_color = Color("#31563b")
+				gem_color = Color("#efffc0")
+		# OBJ material order: steel, engraving, gold, grip, wrap, gem.
+		if imported_mesh.get_surface_count() > 0:
+			authored_knife.set_surface_override_material(0, _material(blade_color, 0.82, 0.2))
+		if imported_mesh.get_surface_count() > 3:
+			authored_knife.set_surface_override_material(3, _material(handle_color, 0.18, 0.7))
+		if imported_mesh.get_surface_count() > 5:
+			authored_knife.set_surface_override_material(5, _material(gem_color, 0.5, 0.22))
 		root.add_child(authored_knife)
 		return root
 
