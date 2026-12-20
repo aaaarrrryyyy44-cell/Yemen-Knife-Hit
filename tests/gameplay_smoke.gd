@@ -202,6 +202,9 @@ func _run_smoke_test() -> void:
 		return
 	if not _expect(target_pbr.get_shader_parameter("albedo_texture") is Texture2D and target_pbr.get_shader_parameter("normal_texture") is Texture2D and target_pbr.get_shader_parameter("roughness_texture") is Texture2D, "Target PBR material must bind all texture maps"):
 		return
+	var target_brass := target_inlay.get_surface_override_material(2) as ShaderMaterial
+	if not _expect(target_brass != null and is_equal_approx(float(target_brass.get_shader_parameter("surface_metallic")), 0.82), "Target brass inlay must use a high metallic response"):
+		return
 	var shibam_landmark := game.environment_sets[1].get_node_or_null("ShibamTowerNear") as MeshInstance3D
 	if not _expect(shibam_landmark != null, "Shibam landmark mesh must be instantiated"):
 		return
