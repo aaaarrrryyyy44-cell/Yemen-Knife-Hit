@@ -21,6 +21,7 @@ Implemented in the current 3D slice:
 - Original eight-second looping orchestral-inspired music cue synthesized at runtime from layered string-like pads, low brass tones, plucked accents and soft timpani; the existing mute control stops and resumes the music with sound effects.
 - Procedural stepped Sana'a-inspired mud-brick facades with recessed windows and roof crenellations.
 - Portrait 720×1280 viewport and mobile-oriented GL Compatibility renderer.
+- Arabic HUD labels explicitly use right-to-left text direction, including the title, score, status prompts, and skin control.
 - Cinematic lighting pass with warm directional key light and tuned shadow bias, cool ambient fill, restrained atmospheric depth fog, and filmic tonemapping.
 - Material response pass with bounded metallic/roughness values, Schlick-GGX specular response, and a subtle clearcoat layer for non-metallic timber and leather surfaces.
 - Lightweight procedural PBR shader (`assets/shaders/yemeni_surface.gdshader`) applied per imported material surface to the carved target inlay and regional landmarks. At startup, it generates seamless 128×128 albedo, tangent-space normal, and roughness maps for clay, wood, and brass, then binds them to the shader alongside material-specific color, grain, roughness, and metallic parameters.
@@ -50,7 +51,7 @@ These are original stylized low-poly game meshes, not final photogrammetry or AA
 
 The intended direction is a hybrid cinematic Yemeni identity with stylized-high presentation. References such as Ghost of Tsushima, Sekiro, Hades, and Fruit Ninja are used only for broad craft principles (composition, responsiveness, animation readability, and impact feedback); no game assets, characters, or branding are copied.
 
-Current geometry and materials are procedural placeholders designed to keep the project self-contained. The Sana'a-inspired skyline has additional facade detail, but it is not a finished authored environment. Dedicated 3D art, regional environments for Shibam/Socotra/Aden, Arabic typeface and verified RTL shaping, recorded/live orchestral performances, polished menus, and a complete cosmetics/economy system are not yet implemented in this active 3D slice. The current soundtrack is original synthesis, not a recorded orchestra.
+Current geometry and materials are procedural placeholders designed to keep the project self-contained. The Sana'a-inspired skyline has additional facade detail, but it is not a finished authored environment. Dedicated 3D art, regional environments for Shibam/Socotra/Aden, a bundled Arabic typeface and visual verification of glyph shaping/line breaking on target devices, recorded/live orchestral performances, polished menus, and a complete cosmetics/economy system are not yet implemented in this active 3D slice. The current soundtrack is original synthesis, not a recorded orchestra.
 
 ## Controls
 
