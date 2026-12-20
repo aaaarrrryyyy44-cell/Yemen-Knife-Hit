@@ -105,6 +105,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			_toggle_pause()
+		elif event.keycode == KEY_M:
+			_toggle_audio()
 		elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
 			_primary_action()
 
