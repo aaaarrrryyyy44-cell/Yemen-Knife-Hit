@@ -168,6 +168,9 @@ func _run_smoke_test() -> void:
 	boss_game.call("_cycle_skin")
 	if not _expect(boss_game.skin_index == 1, "Unlocked knife skins must cycle and save"):
 		return
+	boss_game.call("_toggle_audio")
+	if not _expect(boss_game.audio_muted, "Audio mute control must toggle the muted state"):
+		return
 
 	var persisted_game := packed.instantiate()
 	root.add_child(persisted_game)
@@ -175,6 +178,8 @@ func _run_smoke_test() -> void:
 	if not _expect(persisted_game.best_score == 600, "Best score must persist across game instances"):
 		return
 	if not _expect(persisted_game.skin_index == 1, "Selected knife skin must persist across game instances"):
+		return
+	if not _expect(persisted_game.audio_muted, "Audio mute setting must persist across game instances"):
 		return
 
 	game.queue_free()
