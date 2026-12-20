@@ -30,6 +30,18 @@ The project now includes original, editable Wavefront OBJ mesh sources under `as
 
 These are custom-built low-poly game meshes with material regions, not finished AAA sculpted assets: they do not yet include authored UV texture sets, normal/roughness maps, LOD variants, or artist-reviewed Blender source files. This milestone is accepted only after Godot import and gameplay smoke tests pass.
 
+## Asset milestone 2 — four Yemeni environment landmarks
+
+Four original multi-material OBJ environment meshes now live in `assets/models/` and are instantiated by the active 3D scene:
+- `sanaa_tower_house.obj`: a Sana'ani tower-house facade with stepped roofline, pale gypsum/qamariya-style arched window surrounds, lattice bars, lime courses and ochre medallions.
+- `shibam_tower.obj`: a Hadrami mudbrick high-rise with floor tie bands, recessed windows, plaster details and a rooftop parapet.
+- `socotra_dragon_tree.obj`: a stylized Dracaena cinnabari silhouette with trunk, branching crown, radial leaf clusters and exposed roots.
+- `aden_coastal_beacon.obj`: a coastal beacon with alternating sea-blue/limestone bands, slit windows, lantern room, gallery rails and a basalt plinth.
+
+Each mesh has its own MTL material library. The game switches the visible environment chapter every five stages: Sana'a (1–5), Shibam (6–10), Socotra (11–15), then Aden (16–20), repeating thereafter. The smoke test checks that all four assets import with multiple material surfaces and that all four chapter switches work.
+
+These are original stylized low-poly game meshes, not final photogrammetry or AAA sculpted assets. High-resolution PBR texture maps, normal/roughness maps, authored LODs, richer set dressing and visual review on target Android devices remain future work.
+
 ## Art direction
 
 The intended direction is a hybrid cinematic Yemeni identity with stylized-high presentation. References such as Ghost of Tsushima, Sekiro, Hades, and Fruit Ninja are used only for broad craft principles (composition, responsiveness, animation readability, and impact feedback); no game assets, characters, or branding are copied.
