@@ -11,6 +11,15 @@ An original portrait arcade game project built with **Godot 4**, using a Yemeni-
 - Score and best-score persistence in Godot's `user://` storage.
 - Procedurally drawn backdrop, ornamental border, target, and knives.
 
+## Current visual and audio direction
+
+The current art direction is a hybrid cinematic Yemeni identity with a stylized-high presentation:
+- Warm/cool atmospheric light layers over the regional skyline.
+- Impact particles, short motion trails, and controlled screen shake.
+- A procedurally synthesized orchestral-inspired ambient loop generated at runtime (original synthesis; not a licensed orchestral recording).
+
+The audio layer is an implementation foundation, not a final recorded score. Production audio, dedicated Arabic typography/RTL verification, richer 3D-style assets, boss mechanics, unlock systems, and Android device profiling remain planned work.
+
 ## Controls
 Tap/click/Space/Enter to throw, advance after a cleared stage, or retry after game over. Avoid striking knives already attached to the target.
 
