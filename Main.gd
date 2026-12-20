@@ -41,10 +41,14 @@ var skin_index := 0
 var last_hit_success := false
 var impact_particles: Array[Dictionary] = []
 var ambience_player: AudioStreamPlayer
+var sfx_players: Array[AudioStreamPlayer] = []
+var sfx_streams: Dictionary = {}
+var sfx_player_cursor := 0
 
 func _ready() -> void:
 	_load_progress()
 	_setup_orchestral_ambience()
+	_setup_sound_effects()
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -89,6 +93,7 @@ func _throw_knife() -> void:
 		return
 	knife_flying = true
 	knife_y = KNIFE_START_Y
+	_play_sfx("throw")
 
 func _resolve_impact() -> void:
 	knife_flying = false
@@ -100,6 +105,7 @@ func _resolve_impact() -> void:
 			shake_time = 0.28
 			impact_flash = 1.0
 			_spawn_impact_particles(CENTER, 30, Color("#ef8a5b"))
+			_play_sfx("fail")
 			return
 	planted_angles.append(hit_angle)
 	knives_left -= 1
@@ -109,14 +115,17 @@ func _resolve_impact() -> void:
 	last_hit_success = true
 	var impact_position := CENTER + Vector2.from_angle(hit_angle + target_angle) * target_radius
 	_spawn_impact_particles(impact_position, 18, Color("#f3cf8a"))
+	_play_sfx("hit")
 	if knives_left <= 0:
 		state = GameState.LEVEL_CLEAR
+		_play_sfx("clear")
 		_save_progress()
 
 func _angle_distance(a: float, b: float) -> float:
 	return absf(wrapf(a - b, -PI, PI))
 
 func _start_next_stage() -> void:
+	_play_sfx("stage")
 	stage += 1
 	knives_left = KNIVES_PER_STAGE + mini(4, int((stage - 1) / 4))
 	planted_angles.clear()
@@ -232,6 +241,57 @@ func _setup_orchestral_ambience() -> void:
 	add_child(ambience_player)
 	ambience_player.stream = _build_ambient_score()
 	ambience_player.play()
+
+func _setup_sound_effects() -> void:
+	# Short original synthesized cues; a small player pool allows overlapping feedback.
+	var sound_specs := {
+		"throw": [720.0, 260.0, 0.16, 0.42, 0.10],
+		"hit": [980.0, 520.0, 0.22, 0.48, 0.16],
+		"fail": [190.0, 72.0, 0.48, 0.52, 0.24],
+		"clear": [520.0, 1040.0, 0.62, 0.38, 0.04],
+		"stage": [390.0, 780.0, 0.30, 0.28, 0.02]
+	}
+	for sound_name in sound_specs:
+		var spec: Array = sound_specs[sound_name]
+		sfx_streams[sound_name] = _build_sfx(float(spec[0]), float(spec[1]), float(spec[2]), float(spec[3]), float(spec[4]))
+	for player_index in range(4):
+		var player := AudioStreamPlayer.new()
+		player.name = "SFXPlayer%d" % player_index
+		player.volume_db = -2.0
+		add_child(player)
+		sfx_players.append(player)
+
+func _play_sfx(sound_name: String) -> void:
+	if not sfx_streams.has(sound_name) or sfx_players.is_empty():
+		return
+	var player: AudioStreamPlayer = sfx_players[sfx_player_cursor]
+	sfx_player_cursor = (sfx_player_cursor + 1) % sfx_players.size()
+	player.stop()
+	player.stream = sfx_streams[sound_name]
+	player.play()
+
+func _build_sfx(start_frequency: float, end_frequency: float, duration: float, volume: float, noise_mix: float) -> AudioStreamWAV:
+	const SAMPLE_RATE := 22050
+	var sample_count := maxi(1, int(SAMPLE_RATE * duration))
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for sample_index in range(sample_count):
+		var t := float(sample_index) / SAMPLE_RATE
+		var progress := float(sample_index) / float(sample_count)
+		var phase := TAU * (start_frequency * t + (end_frequency - start_frequency) * t * t / (2.0 * duration))
+		var tone := sin(phase) * 0.78 + sin(phase * 2.01) * 0.18 + sin(phase * 3.97) * 0.07
+		var attack := minf(1.0, t / 0.006)
+		var decay := pow(1.0 - progress, 1.65)
+		var noise := randf_range(-1.0, 1.0) * noise_mix * decay
+		var sample_value := clampf((tone + noise) * attack * decay * volume, -0.95, 0.95)
+		pcm.encode_s16(sample_index * 2, int(sample_value * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.data = pcm
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return stream
 
 func _build_ambient_score() -> AudioStreamWAV:
 	const SAMPLE_RATE := 22050
