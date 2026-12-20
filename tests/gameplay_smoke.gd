@@ -170,6 +170,10 @@ func _run_smoke_test() -> void:
 		return
 	if not _expect(game.hud.position.x >= 145.0, "HUD title must not overlap left-side accessibility controls"):
 		return
+	if not _expect(game.hud.text_direction == Control.TEXT_DIRECTION_RTL and game.subhud.text_direction == Control.TEXT_DIRECTION_RTL, "Arabic HUD title and score must use right-to-left layout"):
+		return
+	if not _expect(game.status_label.text_direction == Control.TEXT_DIRECTION_RTL and game.skin_label.text_direction == Control.TEXT_DIRECTION_RTL, "Arabic status and skin labels must use right-to-left layout"):
+		return
 	if not _expect(game.environment_sets.size() == 4, "Four Yemeni environment chapters must be constructed"):
 		return
 	if not _expect(game.environment_sets[0].visible and not game.environment_sets[1].visible, "Sana'a environment must be active in the first chapter"):
