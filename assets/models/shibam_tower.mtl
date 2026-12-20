@@ -1,0 +1,35 @@
+newmtl mud
+Ka 0.08 0.06 0.04
+Kd 0.46 0.25 0.13
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl mud_light
+Ka 0.08 0.06 0.04
+Kd 0.66 0.39 0.22
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl foundation
+Ka 0.08 0.06 0.04
+Kd 0.27 0.19 0.14
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl timber
+Ka 0.08 0.06 0.04
+Kd 0.23 0.13 0.08
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl shadow
+Ka 0.08 0.06 0.04
+Kd 0.10 0.08 0.06
+Ks 0.25 0.18 0.12
+Ns 45
+
+newmtl plaster
+Ka 0.08 0.06 0.04
+Kd 0.78 0.63 0.45
+Ks 0.25 0.18 0.12
+Ns 45
