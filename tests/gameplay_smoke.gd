@@ -20,6 +20,18 @@ func _run_smoke_test() -> void:
 	var game_script := load("res://Yemen3D.gd") as GDScript
 	if not _expect(game_script != null, "Yemen3D.gd must parse without script errors"):
 		return
+
+	var knife_asset := load("res://assets/models/yemeni_knife.obj") as Mesh
+	if not _expect(knife_asset != null, "Authored Yemeni knife OBJ must import as a Mesh"):
+		return
+	if not _expect(knife_asset.get_surface_count() >= 4, "Knife asset must retain separate material surfaces"):
+		return
+	var target_asset := load("res://assets/models/yemeni_target_inlay.obj") as Mesh
+	if not _expect(target_asset != null, "Carved target inlay OBJ must import as a Mesh"):
+		return
+	if not _expect(target_asset.get_surface_count() >= 2, "Target inlay must retain separate material surfaces"):
+		return
+
 	var packed := load("res://Yemen3D.tscn") as PackedScene
 	if not _expect(packed != null, "Main 3D scene must load"):
 		return
