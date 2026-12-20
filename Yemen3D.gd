@@ -45,8 +45,10 @@ var mute_label: Label
 var vibration_label: Label
 var vibration_enabled := true
 var environment_sets: Array[Node3D] = []
+var pbr_texture_sets: Dictionary = {}
 
 func _ready() -> void:
+	_build_pbr_texture_sets()
 	_build_world()
 	_build_target()
 	_build_hud()
@@ -485,7 +487,7 @@ func _add_environment_asset(parent: Node3D, asset_path: String, asset_name: Stri
 	elif asset_path.contains("aden"):
 		palette = [Color("#d4c19b"), Color("#287d83"), Color("#9e8a6d"), Color("#344b51"), Color("#e1d4b6")]
 	if not palette.is_empty():
-		_apply_procedural_pbr(instance, palette, 2.4, 0.82 if asset_path.contains("sanaa") or asset_path.contains("shibam") else 0.72, 0.0, 0.34)
+		_apply_procedural_pbr(instance, palette, 2.4, 0.82 if asset_path.contains("sanaa") or asset_path.contains("shibam") else 0.72, 0.0, 0.34, ["clay"])
 	parent.add_child(instance)
 
 func _refresh_environment_for_stage() -> void:
@@ -495,10 +497,75 @@ func _refresh_environment_for_stage() -> void:
 	for i in range(environment_sets.size()):
 		environment_sets[i].visible = i == active_index
 
-func _make_procedural_surface_material(color: Color, detail_scale: float, roughness: float, metallic: float, grain_amount: float) -> ShaderMaterial:
+func _build_pbr_texture_sets() -> void:
+	# Small seamless runtime-generated texture maps keep the mobile build self-contained.
+	const texture_size := 128
+	for material_name in ["clay", "wood", "brass"]:
+		var heights := PackedFloat32Array()
+		heights.resize(texture_size * texture_size)
+		var albedo_image := Image.create(texture_size, texture_size, false, Image.FORMAT_RGBA8)
+		var roughness_image := Image.create(texture_size, texture_size, false, Image.FORMAT_RGBA8)
+		for y in range(texture_size):
+			for x in range(texture_size):
+				var u := float(x) / float(texture_size)
+				var v := float(y) / float(texture_size)
+				var broad := 0.5
+				var fine := 0.5
+				var grain := 0.5
+				var height_value := 0.5
+				var albedo_value := 0.85
+				var roughness_value := 0.8
+				match material_name:
+					"wood":
+						broad = 0.5 + 0.5 * sin(TAU * (v * 18.0 + sin(TAU * u * 3.0) * 0.035))
+						fine = 0.5 + 0.5 * sin(TAU * (u * 31.0 + v * 7.0) + broad * 2.4)
+						grain = 0.5 + 0.5 * sin(TAU * (v * 53.0 + u * 2.0) + fine * 1.8)
+						height_value = broad * 0.55 + fine * 0.27 + grain * 0.18
+						albedo_value = clampf(0.79 + (broad - 0.5) * 0.24 + (fine - 0.5) * 0.11, 0.0, 1.0)
+						roughness_value = clampf(0.69 + (fine - 0.5) * 0.15 + (grain - 0.5) * 0.08, 0.0, 1.0)
+					"brass":
+						broad = 0.5 + 0.5 * sin(TAU * (u * 9.0 + v * 5.0))
+						fine = 0.5 + 0.5 * sin(TAU * (u * 63.0 + v * 47.0) + broad * 2.0)
+						grain = 0.5 + 0.5 * sin(TAU * (u * 127.0 + v * 113.0) + fine)
+						height_value = broad * 0.48 + fine * 0.34 + grain * 0.18
+						albedo_value = clampf(0.91 + (broad - 0.5) * 0.12 + (fine - 0.5) * 0.09, 0.0, 1.0)
+						roughness_value = clampf(0.38 + (fine - 0.5) * 0.18 + (grain - 0.5) * 0.12, 0.08, 1.0)
+					_:
+						broad = 0.5 + 0.5 * sin(TAU * (u * 4.0 + v * 3.0))
+						fine = 0.5 + 0.5 * sin(TAU * (u * 17.0 + v * 13.0) + broad * 2.0)
+						grain = 0.5 + 0.5 * sin(TAU * (u * 53.0 + v * 41.0) + fine)
+						height_value = broad * 0.52 + fine * 0.30 + grain * 0.18
+						albedo_value = clampf(0.86 + (broad - 0.5) * 0.18 + (fine - 0.5) * 0.13, 0.0, 1.0)
+						roughness_value = clampf(0.88 + (fine - 0.5) * 0.10 + (grain - 0.5) * 0.06, 0.08, 1.0)
+				var pixel_index := y * texture_size + x
+				heights[pixel_index] = height_value
+				albedo_image.set_pixel(x, y, Color(albedo_value, albedo_value, albedo_value, 1.0))
+				roughness_image.set_pixel(x, y, Color(roughness_value, roughness_value, roughness_value, 1.0))
+		var normal_image := Image.create(texture_size, texture_size, false, Image.FORMAT_RGBA8)
+		var normal_strength := 5.0 if material_name == "clay" else (3.0 if material_name == "wood" else 2.0)
+		for y in range(texture_size):
+			for x in range(texture_size):
+				var left := y * texture_size + posmod(x - 1, texture_size)
+				var right := y * texture_size + posmod(x + 1, texture_size)
+				var up := posmod(y - 1, texture_size) * texture_size + x
+				var down := posmod(y + 1, texture_size) * texture_size + x
+				var normal := Vector3(
+					-(heights[right] - heights[left]) * normal_strength,
+					-(heights[down] - heights[up]) * normal_strength,
+					1.0
+				).normalized()
+				normal_image.set_pixel(x, y, Color(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, normal.z * 0.5 + 0.5, 1.0))
+		pbr_texture_sets[material_name] = {
+			"albedo": ImageTexture.create_from_image(albedo_image),
+			"normal": ImageTexture.create_from_image(normal_image),
+			"roughness": ImageTexture.create_from_image(roughness_image)
+		}
+
+func _make_procedural_surface_material(color: Color, detail_scale: float, roughness: float, metallic: float, grain_amount: float, texture_set: String) -> ShaderMaterial:
 	var surface_shader := load("res://assets/shaders/yemeni_surface.gdshader") as Shader
-	if surface_shader == null:
-		push_error("Missing procedural PBR shader resource.")
+	var textures: Dictionary = pbr_texture_sets.get(texture_set, {})
+	if surface_shader == null or textures.is_empty():
+		push_error("Missing procedural PBR shader or texture set: " + texture_set)
 		return null
 	var material := ShaderMaterial.new()
 	material.shader = surface_shader
@@ -508,14 +575,18 @@ func _make_procedural_surface_material(color: Color, detail_scale: float, roughn
 	material.set_shader_parameter("surface_metallic", metallic)
 	material.set_shader_parameter("grain_amount", grain_amount)
 	material.set_shader_parameter("detail_strength", 0.12)
+	material.set_shader_parameter("albedo_texture", textures["albedo"])
+	material.set_shader_parameter("normal_texture", textures["normal"])
+	material.set_shader_parameter("roughness_texture", textures["roughness"])
 	return material
 
-func _apply_procedural_pbr(instance: MeshInstance3D, palette: Array[Color], detail_scale: float, roughness: float, metallic: float, grain_amount: float) -> void:
-	if instance.mesh == null or palette.is_empty():
+func _apply_procedural_pbr(instance: MeshInstance3D, palette: Array[Color], detail_scale: float, roughness: float, metallic: float, grain_amount: float, texture_sets: Array) -> void:
+	if instance.mesh == null or palette.is_empty() or texture_sets.is_empty():
 		return
 	for surface_index in range(instance.mesh.get_surface_count()):
 		var color := palette[surface_index % palette.size()]
-		var material := _make_procedural_surface_material(color, detail_scale, roughness, metallic, grain_amount)
+		var texture_set := str(texture_sets[surface_index % texture_sets.size()])
+		var material := _make_procedural_surface_material(color, detail_scale, roughness, metallic, grain_amount, texture_set)
 		if material != null:
 			instance.set_surface_override_material(surface_index, material)
 
@@ -544,7 +615,7 @@ func _build_target() -> void:
 			Color("#38251f"),
 			Color("#d2a45f")
 		]
-		_apply_procedural_pbr(inlay, inlay_palette, 3.2, 0.66, 0.12, 0.48)
+		_apply_procedural_pbr(inlay, inlay_palette, 3.2, 0.66, 0.12, 0.48, ["wood", "clay", "brass"])
 		target_root.add_child(inlay)
 
 	for i in range(12):
