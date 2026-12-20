@@ -32,6 +32,19 @@ func _run_smoke_test() -> void:
 	if not _expect(target_asset.get_surface_count() >= 2, "Target inlay must retain separate material surfaces"):
 		return
 
+	var environment_assets := [
+		"res://assets/models/sanaa_tower_house.obj",
+		"res://assets/models/shibam_tower.obj",
+		"res://assets/models/socotra_dragon_tree.obj",
+		"res://assets/models/aden_coastal_beacon.obj"
+	]
+	for asset_path in environment_assets:
+		var environment_mesh := load(asset_path) as Mesh
+		if not _expect(environment_mesh != null, "Environment asset must import: " + asset_path):
+			return
+		if not _expect(environment_mesh.get_surface_count() >= 2, "Environment asset must retain multiple material regions: " + asset_path):
+			return
+
 	var packed := load("res://Yemen3D.tscn") as PackedScene
 	if not _expect(packed != null, "Main 3D scene must load"):
 		return
@@ -48,6 +61,24 @@ func _run_smoke_test() -> void:
 		return
 	if not _expect(game.target_root != null, "3D rotating target must exist"):
 		return
+	if not _expect(game.environment_sets.size() == 4, "Four Yemeni environment chapters must be constructed"):
+		return
+	if not _expect(game.environment_sets[0].visible and not game.environment_sets[1].visible, "Sana'a environment must be active in the first chapter"):
+		return
+	game.stage = 6
+	game.call("_refresh_environment_for_stage")
+	if not _expect(game.environment_sets[1].visible and not game.environment_sets[0].visible, "Shibam environment must activate from stage six"):
+		return
+	game.stage = 11
+	game.call("_refresh_environment_for_stage")
+	if not _expect(game.environment_sets[2].visible, "Socotra environment must activate from stage eleven"):
+		return
+	game.stage = 16
+	game.call("_refresh_environment_for_stage")
+	if not _expect(game.environment_sets[3].visible, "Aden environment must activate from stage sixteen"):
+		return
+	game.stage = 1
+	game.call("_refresh_environment_for_stage")
 	if not _expect(game.boss_ring != null, "Boss ring must be created"):
 		return
 	if not _expect(game.target_root.get_node_or_null("YemeniCarvedFaceInlay") != null, "Target must use the imported carved inlay asset"):
