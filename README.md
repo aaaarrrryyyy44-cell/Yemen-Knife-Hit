@@ -18,7 +18,7 @@ The current art direction is a hybrid cinematic Yemeni identity with a stylized-
 - Impact particles, short motion trails, and controlled screen shake.
 - A procedurally synthesized orchestral-inspired ambient loop generated at runtime (original synthesis; not a licensed orchestral recording).
 
-The audio layer is an implementation foundation, not a final recorded score. Production audio, dedicated Arabic typography/RTL verification, richer 3D-style assets, boss mechanics, unlock systems, and Android device profiling remain planned work.
+The audio layer now includes separate runtime-synthesized cues for knife throws, successful impacts, failed collisions, stage transitions, and stage clears, alongside the ambient music bed. These are original procedural sounds, not recorded orchestral assets. Dedicated Arabic typography/RTL verification, true 3D assets, complete boss mechanics, unlock systems, and Android device profiling remain planned work.
 
 ## Controls
 Tap/click/Space/Enter to throw, advance after a cleared stage, or retry after game over. Avoid striking knives already attached to the target.
