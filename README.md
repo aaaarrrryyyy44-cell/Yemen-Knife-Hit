@@ -8,6 +8,8 @@ An original portrait arcade game project built with **Godot 4**, using a Yemeni-
 - Rotating target, thrown knives, collision detection, and retry flow.
 - Stage progression with alternating rotation direction, boss encounters, and increasing difficulty.
 - Pause/resume controls (top-right touch target or Escape on keyboard).
+- On-screen audio mute toggle and score-persisted progress.
+- Boss stages with four-hit durability, escalating movement pulse, and an additional clear bonus.
 - Four knife appearances with score-based unlock thresholds and tap-to-cycle selection.
 - Boss encounters every five stages with a four-hit health objective, visual armor rings, and pulsing movement.
 - Score and best-score persistence in Godot's `user://` storage.
