@@ -45,6 +45,7 @@ var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_streams: Dictionary = {}
 var sfx_player_cursor := 0
 var boss_hits_left := 0
+var audio_muted := false
 
 func _ready() -> void:
 	_load_progress()
@@ -88,6 +89,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_primary_action(input_position: Vector2 = Vector2(-1, -1)) -> void:
 	if input_position.x >= 0.0:
+		if input_position.x < 95.0 and input_position.y < 150.0:
+			audio_muted = not audio_muted
+			if ambience_player != null:
+				ambience_player.volume_db = -80.0 if audio_muted else -19.0
+			for player in sfx_players:
+				player.volume_db = -80.0 if audio_muted else -2.0
+			return
 		if input_position.x > 625.0 and input_position.y < 150.0:
 			if state == GameState.PLAYING:
 				state = GameState.PAUSED
@@ -140,6 +148,7 @@ func _resolve_impact() -> void:
 	knives_left -= 1
 	score += 10 * stage
 	best_score = maxi(best_score, score)
+	_save_progress()
 	impact_flash = 0.75
 	last_hit_success = true
 	var impact_position := CENTER + Vector2.from_angle(hit_angle + target_angle) * target_radius
@@ -153,8 +162,9 @@ func _resolve_impact() -> void:
 	elif knives_left <= 0:
 		_complete_stage()
 
-func _complete_stage() -> void:
+		func _complete_stage() -> void:
 	state = GameState.LEVEL_CLEAR
+	best_score = maxi(best_score, score)
 	_play_sfx("clear")
 	_save_progress()
 
@@ -416,6 +426,8 @@ func _draw_header() -> void:
 	_draw_centered("أفضل نتيجة  %d" % best_score, 248, 15, Color("#b8b0a0"))
 	if stage % 5 == 0:
 		_draw_centered("طاقة الزعيم  %d / 4" % boss_hits_left, 282, 17, Color("#efaa68"))
+	draw_round_rect(Rect2(28, 48, 54, 54), 14, Color("#b27b45", 0.9))
+	_draw_centered("×" if audio_muted else "♪", 88, 25, Color("#1c2527"))
 	if state == GameState.PLAYING:
 		draw_round_rect(Rect2(638, 48, 54, 54), 14, Color("#b27b45", 0.9))
 		_draw_centered("Ⅱ", 88, 25, Color("#1c2527"))
