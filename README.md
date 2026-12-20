@@ -69,7 +69,9 @@ Avoid striking knives already attached to the target. Boss stages require four s
 GitHub Actions runs:
 - Godot headless project import/parse.
 - A short headless main-scene launch.
-- A gameplay smoke test covering OBJ import/material surfaces, actual use of the authored knife and target meshes, knife trajectory start, pause/resume, impact angle, planted-knife collision, boss completion, audio mute, haptic preference, settings persistence, retry cleanup, normal stage transitions, and boss-stage initialization.
+- A gameplay smoke test covering OBJ import/material surfaces, normalized UV coverage, non-degenerate UV triangles, finite non-zero imported normals, actual use of the authored knife and target meshes, knife trajectory start, pause/resume, impact angle, planted-knife collision, boss completion, audio mute, haptic preference, settings persistence, retry cleanup, normal stage transitions, and boss-stage initialization.
+
+The six OBJ assets currently carry face-corner UV coordinates and pass index/range checks. These are a functional projection-based unwrap baseline, not a production-certified UV atlas: texel-density consistency, seam placement, island packing/padding, texture baking, and visual inspection with PBR maps remain open art-production tasks.
 
 Headless tests do not prove visual quality, touch feel, sustained 60 FPS, thermal behavior, memory use, or Android compatibility on a physical device.
 
