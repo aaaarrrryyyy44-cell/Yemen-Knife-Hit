@@ -82,6 +82,12 @@ func _run_smoke_test() -> void:
 	if not _expect(boss_game.mode == 2, "Defeating the boss must clear the stage"):
 		return
 
+	boss_game.best_score = 600
+	boss_game.skin_index = 0
+	boss_game.call("_cycle_skin")
+	if not _expect(boss_game.skin_index == 1, "Unlocked knife skins must cycle and save"):
+		return
+
 	game.queue_free()
 	boss_game.queue_free()
 	print("Yemen3D smoke test passed: scene, knife trajectory, pause/resume, impact angle, planted-knife collision and boss clear.")
