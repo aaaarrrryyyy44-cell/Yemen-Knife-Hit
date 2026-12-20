@@ -3,6 +3,9 @@
 An original portrait arcade game project built with **Godot 4**, using a Yemeni-inspired visual direction. This project is independent of Hashwa Store.
 
 ## Implemented in the current prototype
+- First real-time 3D gameplay scene (`Yemen3D.tscn`) with procedural target, knife meshes, cinematic lighting, and a Yemeni-inspired architectural backdrop.
+- 3D rotating target, animated knife flight, planted-knife placement, boss ring, impact bursts, and camera feedback.
+- Automated headless smoke test for scene loading, target creation, knife launch, pause, and resume.
 - Portrait 720×1280 game viewport and mobile-oriented GL Compatibility renderer.
 - Touch, mouse, and keyboard input.
 - Rotating target, thrown knives, collision detection, and retry flow.
@@ -18,6 +21,7 @@ An original portrait arcade game project built with **Godot 4**, using a Yemeni-
 ## Current visual and audio direction
 
 The current art direction is a hybrid cinematic Yemeni identity with a stylized-high presentation:
+- The active main scene is now a procedural 3D slice. It uses primitive meshes and runtime materials; it is not yet a finished high-detail art asset set.
 - Warm/cool atmospheric light layers over the regional skyline.
 - Impact particles, short motion trails, and controlled screen shake.
 - A procedurally synthesized orchestral-inspired ambient loop generated at runtime (original synthesis; not a licensed orchestral recording).
@@ -36,6 +40,10 @@ Tap/click/Space/Enter to throw, advance after a cleared stage, or retry after ga
 GitHub Actions runs a Godot 4.8 headless import/parse check and a short headless main-scene launch on each push. These checks do not replace interactive testing, Android export, physical-device performance profiling, or release certification.
 
 ## Remaining production work
+- Replace procedural placeholder geometry with authored, detailed 3D Yemeni assets and polished animation.
+- Correctly designed Arabic typeface, RTL layout and accessibility checks across phone aspect ratios.
+- Real device testing for sustained 60 FPS, thermal load, memory, battery use, and touch latency.
+- Android export presets, signing configuration, APK/AAB build and installation verification.
 - Dedicated Arabic font and RTL shaping validation on Android.
 - Audio, particle effects, impact feedback, polished menus, and additional environments.
 - More stage patterns, boss behaviours, unlockable knife skins, and settings.
