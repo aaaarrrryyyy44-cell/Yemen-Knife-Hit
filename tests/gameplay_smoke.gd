@@ -45,13 +45,38 @@ func _mesh_has_valid_uvs(mesh: Mesh) -> bool:
 		var arrays: Array = mesh.surface_get_arrays(surface_index)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		if uvs.size() != vertices.size() or uvs.is_empty():
 			return false
-		for uv in uvs:
+		if normals.size() != vertices.size():
+			return false
+		for index in range(uvs.size()):
+			var uv: Vector2 = uvs[index]
+			var normal: Vector3 = normals[index]
 			if not is_finite(uv.x) or not is_finite(uv.y):
 				return false
 			if uv.x < 0.0 or uv.x > 1.0 or uv.y < 0.0 or uv.y > 1.0:
 				return false
+			if not is_finite(normal.x) or not is_finite(normal.y) or not is_finite(normal.z):
+				return false
+			if normal.length_squared() < 0.5:
+				return false
+		if indices.size() > 0:
+			if indices.size() % 3 != 0:
+				return false
+			for i in range(0, indices.size(), 3):
+				var uv_a: Vector2 = uvs[indices[i]]
+				var uv_b: Vector2 = uvs[indices[i + 1]]
+				var uv_c: Vector2 = uvs[indices[i + 2]]
+				if absf((uv_b - uv_a).cross(uv_c - uv_a)) < 0.000000000001:
+					return false
+		else:
+			if uvs.size() % 3 != 0:
+				return false
+			for i in range(0, uvs.size(), 3):
+				if absf((uvs[i + 1] - uvs[i]).cross(uvs[i + 2] - uvs[i])) < 0.000000000001:
+					return false
 	return true
 
 func _run_smoke_test() -> void:
