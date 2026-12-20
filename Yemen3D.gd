@@ -92,6 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.position.x >= 610.0 and event.position.y <= 170.0:
 			_toggle_pause()
+		elif event.position.x <= 190.0 and event.position.y >= 1110.0:
+			_cycle_skin()
 		else:
 			_primary_action()
 	elif event is InputEventKey and event.pressed and not event.echo:
