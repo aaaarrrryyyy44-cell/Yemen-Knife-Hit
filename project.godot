@@ -1,16 +1,19 @@
-; Yemen Knife Hit - Godot 4 project
+; Yemen Knife Hit — Godot 4
 config_version=5
 
 [application]
 config/name="Yemen Knife Hit"
+config/description="A portrait arcade knife-throwing game inspired by Yemeni visual heritage."
 run/main_scene="res://Main.tscn"
 
 [display]
 window/size/viewport_width=720
 window/size/viewport_height=1280
-window/size/window_width_override=540
-window/size/window_height_override=960
+window/size/window_width_override=432
+window/size/window_height_override=768
+window/handheld/orientation=1
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
