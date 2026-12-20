@@ -52,6 +52,7 @@ Current geometry and materials are procedural placeholders designed to keep the 
 
 - Tap/click or press Space/Enter to start, throw, advance after a cleared stage, or retry.
 - Tap the top-right HUD area to pause/resume.
+- Tap the top-left music icon or press M to mute/unmute sound effects; the setting is saved between sessions.
 - Press Escape to pause/resume.
 
 Avoid striking knives already attached to the target. Boss stages require four successful hits.
