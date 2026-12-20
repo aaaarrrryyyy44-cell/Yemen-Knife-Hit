@@ -88,7 +88,16 @@ func _run_smoke_test() -> void:
 	if not _expect(boss_game.skin_index == 1, "Unlocked knife skins must cycle and save"):
 		return
 
+	var persisted_game := packed.instantiate()
+	root.add_child(persisted_game)
+	await process_frame
+	if not _expect(persisted_game.best_score == 600, "Best score must persist across game instances"):
+		return
+	if not _expect(persisted_game.skin_index == 1, "Selected knife skin must persist across game instances"):
+		return
+
 	game.queue_free()
 	boss_game.queue_free()
-	print("Yemen3D smoke test passed: scene, knife trajectory, pause/resume, impact angle, planted-knife collision and boss clear.")
+	persisted_game.queue_free()
+	print("Yemen3D smoke test passed: scene, knife flight setup, pause/resume, impact angle, collision, boss clear, skin unlock and progress persistence.")
 	quit(0)
